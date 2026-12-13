@@ -4,15 +4,20 @@
 #include "driver/rtc_io.h"
 #include "esp_sleep.h"
 #include "esp_wifi.h"
+#include "base/chip.hpp"
+#if BASE_HAVE_BT_CLASSIC
 #include "esp_bt.h"
 #include "esp_bt_main.h"
+#endif
 #include "esp_timer.h"
+#if !defined(CONFIG_IDF_TARGET_ESP32C3) && !defined(CONFIG_IDF_TARGET_ESP32C6) && !defined(CONFIG_IDF_TARGET_ESP32C61)
 #include "ulp.h"
 #if SOC_ULP_HAS_RISCV
 #include "ulp_riscv.h"
 #endif
 #include "soc/rtc_cntl_reg.h"
 #include "soc/soc_ulp.h"
+#endif
 #include <Arduino.h>
 #if SOC_TOUCH_SENSOR_SUPPORTED
 #pragma GCC diagnostic push
@@ -151,6 +156,10 @@ void PowerManager::enableTimerWakeup(uint64_t seconds) {
 void PowerManager::enableGpioWakeup(uint8_t pin, bool highLevel) {
   #if SOC_PM_SUPPORT_EXT0_WAKEUP
   esp_sleep_enable_ext0_wakeup(static_cast<gpio_num_t>(pin), highLevel ? 1 : 0);
+  #elif defined(CONFIG_IDF_TARGET_ESP32C3) || defined(CONFIG_IDF_TARGET_ESP32C6) || defined(CONFIG_IDF_TARGET_ESP32C61)
+  // C3/C6 uses new API
+  esp_sleep_enable_gpio_wakeup();
+  // Note: C3/C6 uses GPIO wakeup on HP periph powerdown; exact pin config varies
   #else
   esp_deep_sleep_enable_gpio_wakeup(1ULL << pin, highLevel ? ESP_GPIO_WAKEUP_GPIO_HIGH : ESP_GPIO_WAKEUP_GPIO_LOW);
   #endif
@@ -158,11 +167,16 @@ void PowerManager::enableGpioWakeup(uint8_t pin, bool highLevel) {
 
 void PowerManager::enableGpioWakeupMask(uint64_t mask, bool highLevel) {
   #if SOC_PM_SUPPORT_EXT1_WAKEUP
+  #if defined(ESP_EXT1_WAKEUP_ANY_LOW)
+  esp_sleep_enable_ext1_wakeup(mask, highLevel ? ESP_EXT1_WAKEUP_ANY_HIGH : ESP_EXT1_WAKEUP_ANY_LOW);
+  #else
   esp_sleep_enable_ext1_wakeup(mask, highLevel ? ESP_EXT1_WAKEUP_ANY_HIGH : ESP_EXT1_WAKEUP_ALL_LOW);
+  #endif
   #endif
 }
 
 void PowerManager::enableULPWakeup(uint8_t pin) {
+#if !defined(CONFIG_IDF_TARGET_ESP32C3) && !defined(CONFIG_IDF_TARGET_ESP32C6) && !defined(CONFIG_IDF_TARGET_ESP32C61)
   if (pin != 255) {
     config_.ulpWakeupPin = pin;
     // Configurar pin como RTC GPIO para ULP
@@ -171,6 +185,9 @@ void PowerManager::enableULPWakeup(uint8_t pin) {
     rtc_gpio_pulldown_en(static_cast<gpio_num_t>(pin));
   }
   // ULP wake se habilita al iniciar ULP con ulpStart()
+#else
+  (void)pin;
+#endif
 }
 
 void PowerManager::enableTouchWakeup(uint16_t threshold) {
@@ -178,7 +195,13 @@ void PowerManager::enableTouchWakeup(uint16_t threshold) {
   // Touch sensor APIs deprecated; using legacy for now
   touch_pad_init();
   touch_pad_set_thresh(TOUCH_PAD_NUM0, threshold);  // GPIO4 = TOUCH_PAD_NUM0
+  #if CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32C3 || CONFIG_IDF_TARGET_ESP32C6
+  // New API: single argument
+  touch_pad_config(TOUCH_PAD_NUM0);
+  #else
+  // Legacy API: two arguments
   touch_pad_config(TOUCH_PAD_NUM0, threshold);
+  #endif
   esp_sleep_enable_touchpad_wakeup();
   #endif
 }
@@ -204,6 +227,7 @@ void PowerManager::disableAllWakeups() {
 // ULP Coprocessor (RISC-V en ESP32-S2/S3/C3, FSM en ESP32 clásico)
 // =============================================================================
 bool PowerManager::ulpLoadProgram(const uint8_t* program, size_t size, uint32_t loadAddr) {
+#if !defined(CONFIG_IDF_TARGET_ESP32C3) && !defined(CONFIG_IDF_TARGET_ESP32C6) && !defined(CONFIG_IDF_TARGET_ESP32C61)
   // Para ULP RISC-V (ESP32-S2/S3/C3/C6)
   #if CONFIG_ULP_COPROC_TYPE_RISCV
   ulp_riscv_cfg_t cfg = {
@@ -217,9 +241,16 @@ bool PowerManager::ulpLoadProgram(const uint8_t* program, size_t size, uint32_t 
   esp_err_t err = ulp_load_binary(loadAddr, program, size);
   return err == ESP_OK;
   #endif
+#else
+  (void)program;
+  (void)size;
+  (void)loadAddr;
+  return false;
+#endif
 }
 
 bool PowerManager::ulpStart(uint32_t entryPoint) {
+#if !defined(CONFIG_IDF_TARGET_ESP32C3) && !defined(CONFIG_IDF_TARGET_ESP32C6) && !defined(CONFIG_IDF_TARGET_ESP32C61)
   #if CONFIG_ULP_COPROC_TYPE_RISCV
   esp_err_t err = ulp_riscv_run();
   if (err == ESP_OK && config_.ulpWakeupPin != 255) {
@@ -234,9 +265,14 @@ bool PowerManager::ulpStart(uint32_t entryPoint) {
   }
   return err == ESP_OK;
   #endif
+#else
+  (void)entryPoint;
+  return false;
+#endif
 }
 
 void PowerManager::ulpStop() {
+#if !defined(CONFIG_IDF_TARGET_ESP32C3) && !defined(CONFIG_IDF_TARGET_ESP32C6) && !defined(CONFIG_IDF_TARGET_ESP32C61)
   #if CONFIG_ULP_COPROC_TYPE_RISCV
   ulp_riscv_halt();
   #else
@@ -244,30 +280,47 @@ void PowerManager::ulpStop() {
   ulp_run(0);
   #endif
   esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ULP);
+#else
+  // No-op for C3/C6
+#endif
 }
 
 void PowerManager::ulpSetWakeupInterval(uint32_t periodUs) {
+#if !defined(CONFIG_IDF_TARGET_ESP32C3) && !defined(CONFIG_IDF_TARGET_ESP32C6) && !defined(CONFIG_IDF_TARGET_ESP32C61)
   #if CONFIG_ULP_COPROC_TYPE_RISCV
   ulp_riscv_timer_en(periodUs);
   #else
   ulp_set_wakeup_period(0, periodUs);
   #endif
+#else
+  (void)periodUs;
+#endif
 }
 
 int32_t PowerManager::ulpGetData(uint32_t offset) const {
+#if !defined(CONFIG_IDF_TARGET_ESP32C3) && !defined(CONFIG_IDF_TARGET_ESP32C6) && !defined(CONFIG_IDF_TARGET_ESP32C61)
   #if CONFIG_ULP_COPROC_TYPE_RISCV
   return RTC_SLOW_MEM[offset];
   #else
   return RTC_SLOW_MEM[offset];
   #endif
+#else
+  (void)offset;
+  return 0;
+#endif
 }
 
 void PowerManager::ulpSetData(uint32_t offset, int32_t value) {
+#if !defined(CONFIG_IDF_TARGET_ESP32C3) && !defined(CONFIG_IDF_TARGET_ESP32C6) && !defined(CONFIG_IDF_TARGET_ESP32C61)
   #if CONFIG_ULP_COPROC_TYPE_RISCV
   RTC_SLOW_MEM[offset] = value;
   #else
   RTC_SLOW_MEM[offset] = value;
   #endif
+#else
+  (void)offset;
+  (void)value;
+#endif
 }
 
 // =============================================================================
@@ -298,20 +351,20 @@ bool PowerManager::isWifiOn() const {
 }
 
 void PowerManager::btOff() {
-  #if CONFIG_BT_ENABLED
+  #if BASE_HAVE_BT_CLASSIC
   esp_bt_controller_disable();
   esp_bt_controller_deinit();
   #endif
 }
 
 void PowerManager::btOn() {
-  #if CONFIG_BT_ENABLED
+  #if BASE_HAVE_BT_CLASSIC
   // Requiere reinicializar BT
   #endif
 }
 
 bool PowerManager::isBtOn() const {
-  #if CONFIG_BT_ENABLED
+  #if BASE_HAVE_BT_CLASSIC
   return esp_bt_controller_get_status() == ESP_BT_CONTROLLER_STATUS_ENABLED;
   #else
   return false;
@@ -336,7 +389,9 @@ String PowerManager::wakeReasonName() const {
     case ESP_SLEEP_WAKEUP_GPIO: return "GPIO (light sleep)";
     case ESP_SLEEP_WAKEUP_UART: return "UART";
     case ESP_SLEEP_WAKEUP_WIFI: return "WiFi";
+#if BASE_HAVE_BT_CLASSIC
     case ESP_SLEEP_WAKEUP_BT: return "Bluetooth";
+#endif
     case ESP_SLEEP_WAKEUP_ALL: return "Cualquiera";
     default: return "Desconocido (" + String(reason) + ")";
   }
