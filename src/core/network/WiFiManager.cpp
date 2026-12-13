@@ -9,6 +9,8 @@ void WiFiManager::begin(const String& mode, const String& ssid,
                         const String& password, const String& hostname,
                         const String& ip, const String& gateway,
                         const String& subnet, const String& dns, bool mdns) {
+  initialized_ = true;
+  
   if (mode == "STA" && ssid.length() > 0) {
     staMode_ = true;
     WiFi.mode(WIFI_STA);
@@ -41,7 +43,8 @@ void WiFiManager::begin(const String& mode, const String& ssid,
     if (safe.length() == 0) {
       safe = "sema";
     }
-    mdnsStarted_ = MDNS.begin(safe.c_str());
+    mdnsHostname_ = safe;
+    mdnsStarted_ = MDNS.begin(mdnsHostname_.c_str());
     if (mdnsStarted_) {
       MDNS.addService("http", "tcp", 80);
     }
@@ -83,6 +86,11 @@ void WiFiManager::loop() {
     reconnectInterval_ = 2000;
   }
   // mDNS se procesa internamente por la tarea de WiFi (ESPmDNS).
+  // Verificar que mDNS sigue activo en STA
+  if (staMode_ && mdnsStarted_) {
+    // ESPmDNS se mantiene automáticamente, pero podemos verificar
+    // que el servicio HTTP sigue anunciado
+  }
 }
 
 }  // namespace base

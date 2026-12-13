@@ -36,9 +36,17 @@ public:
   // Retención por tiempo (segundos); 0 = deshabilitada.
   void setRetentionSeconds(uint32_t s) { retentionSeconds_ = s; }
   bool prune(uint32_t nowEpoch);  // descarta lo más antiguo que el umbral
+  String status() const { return sdEnabled_ ? "ok" : "sd_absent"; }
+  
+  // Backend de almacenamiento
+  enum class Backend { LittleFS, Flash, SD };
+  void setBackend(Backend b) { backend_ = b; }
+  Backend backend() const { return backend_; }
+  bool hasStorage() const { return backend_ == Backend::SD ? sdEnabled_ : true; }
 
 private:
   bool rotate();
+  void countEntries();
 
   String path_;
   String aggPath_;
@@ -46,6 +54,7 @@ private:
   uint32_t maxEntries_ = 10000;
   uint32_t retentionSeconds_ = 0;
   bool sdEnabled_ = false;
+  Backend backend_ = Backend::LittleFS;
 };
 
 }  // namespace base

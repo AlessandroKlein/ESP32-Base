@@ -89,4 +89,17 @@ bool HealthMonitor::heartbeatHealthy() const {
   return (millis() - lastTickMs_) < 30000;
 }
 
+void HealthMonitor::reset() {
+  // Resetear contadores de tareas (latidos)
+  const uint32_t now = millis();
+  for (size_t i = 0; i < taskCount_; ++i) {
+    tasks_[i].lastMs = now;
+  }
+  // Resetear heartbeat global
+  lastTickMs_ = now;
+  // Resetear stats de sensores (se actualizarán en el siguiente ciclo)
+  online_ = 0;
+  total_ = 0;
+}
+
 }  // namespace base

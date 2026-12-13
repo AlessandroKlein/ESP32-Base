@@ -11,6 +11,10 @@
 #include <esp_ota_ops.h>
 #include <esp_partition.h>
 #include <mbedtls/md.h>
+#include <mbedtls/pk.h>
+#include <mbedtls/base64.h>
+#include <LittleFS.h>
+#include <SD.h>
 
 #include "core/SemaCore.hpp"
 #include "core/Time.hpp"
@@ -18,7 +22,56 @@
 
 namespace base {
 
+// Forward declaration for otaStateName
+const char* otaStateName(esp_ota_img_states_t state);
+
+// Verifica firma ECDSA/P-256 del firmware OTA
+// otaPubKey: clave pública PEM (formato X.509 SubjectPublicKeyInfo)
+// sha256: hash SHA-256 de la partición (32 bytes)
+// signatureB64: firma en base64 (formato ASN.1 DER)
+static bool verifyOtaSignature(const String& otaPubKey, const uint8_t* sha256, const String& signatureB64) {
+  // Decodificar base64
+  size_t sigLen = 0;
+  // Primera llamada para obtener tamaño
+  int ret = mbedtls_base64_decode(nullptr, 0, &sigLen,
+                                  (const unsigned char*)signatureB64.c_str(), signatureB64.length());
+  if (ret != MBEDTLS_ERR_BASE64_BUFFER_TOO_SMALL && ret != 0) {
+    return false;
+  }
+  
+  uint8_t* sig = (uint8_t*)malloc(sigLen);
+  if (!sig) return false;
+  
+  ret = mbedtls_base64_decode(sig, sigLen, &sigLen,
+                              (const unsigned char*)signatureB64.c_str(), signatureB64.length());
+  if (ret != 0) {
+    free(sig);
+    return false;
+  }
+  
+  // Parsear clave pública PEM
+  mbedtls_pk_context pk;
+  mbedtls_pk_init(&pk);
+  ret = mbedtls_pk_parse_public_key(&pk,
+                                    (const unsigned char*)otaPubKey.c_str(),
+                                    otaPubKey.length() + 1);
+  if (ret != 0) {
+    free(sig);
+    mbedtls_pk_free(&pk);
+    return false;
+  }
+  
+  // Verificar firma ECDSA
+  ret = mbedtls_pk_verify(&pk, MBEDTLS_MD_SHA256, sha256, 32, sig, sigLen);
+  
+  free(sig);
+  mbedtls_pk_free(&pk);
+  
+  return ret == 0;
+}
+
 namespace {
+
 // Página de login (formulario de acceso al dashboard).
 const char kLoginHtml[] PROGMEM = R"html(
 <!DOCTYPE html>
@@ -77,6 +130,9 @@ void HttpServer::begin(SemaCore& core) {
   server_.on("/events", HTTP_GET, [this]() { onEventsPage(); });
   server_.on("/api/v1/status", HTTP_GET, [this]() { onStatus(); });
   server_.on("/api/v1/health", HTTP_GET, [this]() { onHealth(); });
+  server_.on("/api/v1/health/reset", HTTP_POST, [this]() { onHealthReset(); });
+  server_.on("/api/v1/health/reeval", HTTP_POST, [this]() { onHealthReeval(); });
+  server_.on("/api/v1/mdns", HTTP_GET, [this]() { onMdns(); });
   server_.on("/api/v1/system", HTTP_GET, [this]() { onSystem(); });
   server_.on("/api/v1/config", HTTP_GET, [this]() { onConfig(); });
   server_.on("/api/v1/config", HTTP_PUT, [this]() { onConfigPut(); });
@@ -95,6 +151,13 @@ void HttpServer::begin(SemaCore& core) {
   server_.on("/logout", HTTP_GET, [this]() { onLogout(); });
   server_.on("/api/v1/restart", HTTP_POST, [this]() { onRestart(); });
   server_.on("/api/v1/ota", HTTP_POST, [this]() { onOta(); }, [this]() { onOtaUpload(); });
+  server_.on("/api/v1/ota/rollback", HTTP_POST, [this]() { onOtaRollback(); });
+  server_.on("/api/v1/ota/check", HTTP_GET, [this]() { onOtaCheck(); });
+  server_.on("/api/v1/ota/download", HTTP_GET, [this]() { onOtaDownload(); });
+  server_.on("/api/v1/ota/status", HTTP_GET, [this]() { onOtaStatus(); });
+  server_.on("/api/v1/ota/mtls", HTTP_GET, [this]() { onOtaMtlsConfig(); });
+  server_.on("/api/v1/ota/mtls", HTTP_POST, [this]() { onOtaMtlsConfig(); });
+  server_.on("/api/v1/ota/binary", HTTP_GET, [this]() { onOtaGetBinary(); });
   server_.on("/api/v1/capabilities", HTTP_GET, [this]() { onCapabilities(); });
   server_.on("/api/v1/network", HTTP_GET, [this]() { onNetwork(); });
   server_.on("/api/v1/energy", HTTP_GET, [this]() { onEnergy(); });
@@ -212,165 +275,29 @@ void HttpServer::onRoot() {
   // JS oculta el menú/los controles de edición (solo tema + login).
   const bool authed = webAuthed();
 
-  static const char kIndexHtml[] PROGMEM = R"html(<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SEMA</title>
-<style>
-:root{--bg:#0F172A;--bg2:#111827;--card:#1B2336;--bd:#334155;--fg:#F8FAFC;--muted:#94A3B8;--acc:#22d3ee;--ok:#22c55e;--err:#f87171;--warn:#f59e0b;--on-acc:#062b33}
-body.light{--bg:#F1F5F9;--bg2:#E2E8F0;--card:#FFFFFF;--bd:#CBD5E1;--fg:#0F172A;--muted:#475569;--acc:#0e7490;--ok:#16a34a;--err:#dc2626;--warn:#d97706;--on-acc:#ffffff}
-*{box-sizing:border-box}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:1rem;background:var(--bg);color:var(--fg);font-size:15px;line-height:1.5;transition:background .25s,color .25s}
-h1{margin:0 0 .35rem;font-size:1.35rem;letter-spacing:.02em;text-shadow:0 0 12px rgba(34,211,238,.25)}
-h2{margin:1.25rem 0 .5rem;text-shadow:0 0 10px rgba(34,211,238,.18)}
-.muted{color:var(--muted)}
-a{color:var(--muted);text-decoration:none}
-.card{box-sizing:border-box;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:.7rem .8rem;transition:background .25s,border-color .25s}
-.card .t{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
-.card .v{font-size:1.4rem;font-weight:600;margin:.15rem 0;font-family:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace}
-.card .v span{font-size:.75rem;color:var(--muted);font-weight:400;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.card .s{font-size:.68rem;color:var(--acc);text-shadow:0 0 8px rgba(34,211,238,.3)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.6rem;margin-top:.5rem}
-.fcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem}
-.fcard{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:.7rem}
-.ft{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:.35rem}
-.frow{display:flex;justify-content:space-between;gap:.5rem;font-size:.85rem;margin:.25rem 0}
-.frow b{font-family:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;font-weight:600}
-.frow .c{color:var(--muted);font-size:.7rem}
-button{padding:.5rem .8rem;border:1px solid var(--bd);border-radius:8px;background:var(--acc);color:var(--on-acc);cursor:pointer;font-size:.88rem;font-weight:600;font-family:inherit;transition:opacity .15s,transform .15s,box-shadow .15s}
-button:hover{opacity:.92;box-shadow:0 0 12px rgba(34,211,238,.35)}
-button:active{transform:scale(.97)}
-button.sec{background:var(--bg2);color:var(--fg);border:1px solid var(--bd)}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.nav{display:flex;align-items:center;gap:.4rem;padding:.5rem .8rem;margin:0 0 1rem;border:1px solid var(--bd);border-radius:12px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);flex-wrap:wrap}
-.nav-links{display:flex;gap:.2rem;flex-wrap:wrap;flex:1;min-width:0}
-.nav a{color:var(--muted);text-decoration:none;padding:.34rem .62rem;border-radius:8px;font-size:.88rem;white-space:nowrap}
-.nav a:hover{color:var(--fg);background:var(--bg2)}
-.nav .out{color:var(--err)}
-.nav-right{margin-left:auto;display:flex;gap:.35rem;align-items:center}
-.nav-right button,#publicBar button{width:auto;margin:0}
-section{border:1px solid var(--bd);border-radius:12px;padding:1.2rem;margin:1rem 0;background:var(--card);transition:background .25s,border-color .25s}
-@media(max-width:640px){
- .nav-links{flex-basis:100%;order:2;margin-top:.3rem}
- .cards,.fcards{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  static const char kIndexHtml[] PROGMEM = R"html(<!doctype html><html lang="es"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>SEMA</title><style>:root { --bg: #0b0e14; --bg-elevated: #151b26; --bg-hover: #1e293b; --border: #263043; --fg: #f1f5f9; --fg-muted: #94a3b8; --fg-subtle: #64748b; --acc: #06b6d4; --acc-hover: #22d3ee; --acc-soft: rgba(6, 182, 212, 0.12); --ok: #10b981; --ok-soft: rgba(16, 185, 129, 0.12); --err: #ef4444; --err-soft: rgba(239, 68, 68, 0.12); --warn: #f59e0b; --warn-soft: rgba(245, 158, 11, 0.12); --shadow-sm: 0 1px 2px rgba(0,0,0,0.3); --shadow: 0 4px 12px rgba(0,0,0,0.35); --shadow-lg: 0 12px 28px rgba(0,0,0,0.4); --radius-sm: 8px; --radius: 12px; --radius-lg: 16px; --transition: 160ms ease; } body.light { --bg: #f8fafc; --bg-elevated: #ffffff; --bg-hover: #f1f5f9; --border: #e2e8f0; --fg: #0f172a; --fg-muted: #64748b; --fg-subtle: #94a3b8; --acc: #0891b2; --acc-hover: #06b6d4; --acc-soft: rgba(8, 145, 178, 0.12); --ok: #059669; --ok-soft: rgba(5, 150, 105, 0.12); --err: #dc2626; --err-soft: rgba(220, 38, 38, 0.12); --warn: #d97706; --warn-soft: rgba(217, 120, 6, 0.12); --shadow-sm: 0 1px 2px rgba(0,0,0,0.06); --shadow: 0 4px 12px rgba(0,0,0,0.08); --shadow-lg: 0 12px 28px rgba(0,0,0,0.1); } * { box-sizing: border-box; } html { font-size: 14px; } body { margin: 0; padding: 0; min-height: 100vh; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; transition: background var(--transition), color var(--transition); } img { max-width: 100%; height: auto; display: block; } a { color: var(--acc); text-decoration: none; transition: color var(--transition); } a:hover { color: var(--acc-hover); } :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; } .skip-link { position: absolute; top: -100%; left: 1rem; padding: 0.5rem 1rem; background: var(--acc); color: #0b0e14; border-radius: var(--radius-sm); z-index: 100; transition: top var(--transition); } .skip-link:focus { top: 1rem; } /* Layout */ .wrapper { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1rem; } /* Header */ .header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); } .brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--fg); } .brand:hover { color: var(--fg); } .brand-icon { width: 40px; height: 40px; border-radius: var(--radius); background: linear-gradient(135deg, var(--acc), #0ea5e9); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; box-shadow: var(--shadow); } .brand-text { display: flex; flex-direction: column; line-height: 1.2; } .brand-name { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; } .brand-tagline { font-size: 0.7rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.05em; } .header-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; } .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 500; font-family: inherit; border: 1px solid transparent; border-radius: var(--radius); cursor: pointer; transition: all var(--transition); text-decoration: none; } .btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; } .btn-primary { background: var(--acc); color: #0b0e14; border-color: var(--acc); } .btn-primary:hover { background: var(--acc-hover); } .btn-secondary { background: var(--bg-elevated); color: var(--fg); border-color: var(--border); } .btn-secondary:hover { background: var(--bg-hover); border-color: var(--fg-muted); } .btn-ghost { background: transparent; color: var(--fg-muted); border-color: transparent; } .btn-ghost:hover { background: var(--bg-hover); color: var(--fg); } .btn-sm { padding: 0.375rem 0.75rem; font-size: 0.8125rem; } .btn-icon { padding: 0.5rem; } .nav-link { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.375rem 0.75rem; font-size: 0.875rem; font-weight: 500; color: var(--fg-muted); border-radius: var(--radius); text-decoration: none; transition: all var(--transition); } .nav-link:hover { color: var(--fg); background: var(--bg-hover); } .nav-link.active { color: var(--acc); background: var(--acc-soft); } .nav-link svg { width: 1.125rem; height: 1.125rem; flex-shrink: 0; } /* Navigation */ .nav { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; } /* Sections */ .section { margin-bottom: 1.5rem; } .section-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; } .section-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.125rem; font-weight: 600; color: var(--fg); margin: 0; } .section-title svg { width: 1.25rem; height: 1.25rem; color: var(--acc); flex-shrink: 0; } .section-desc { color: var(--fg-subtle); font-size: 0.875rem; margin: 0; } .section-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; } /* Cards Grid */ .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; } @media (max-width: 768px) { .cards-grid { grid-template-columns: 1fr; } } /* Sensor Card */ .sensor-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; transition: all var(--transition); position: relative; overflow: hidden; } .sensor-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--acc), #0ea5e9); opacity: 0; transition: opacity var(--transition); } .sensor-card:hover { border-color: var(--fg-muted); box-shadow: var(--shadow); transform: translateY(-2px); } .sensor-card:hover::before { opacity: 1; } .sensor-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; } .sensor-card-label { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-subtle); } .sensor-card-source { font-size: 0.6875rem; color: var(--fg-subtle); background: var(--bg-hover); padding: 0.125rem 0.5rem; border-radius: 999px; white-space: nowrap; } .sensor-card-value { font-size: 2rem; font-weight: 700; font-family: "SF Mono", "Fira Code", "Monaco", "Cascadia Code", monospace; color: var(--fg); line-height: 1.2; margin-bottom: 0.25rem; } .sensor-card-unit { font-size: 0.75rem; font-weight: 400; color: var(--fg-muted); margin-left: 0.25rem; } .sensor-card-quality { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.6875rem; font-weight: 500; padding: 0.1875rem 0.5rem; border-radius: 999px; } .sensor-card-quality.valid { background: var(--ok-soft); color: var(--ok); } .sensor-card-quality.invalid { background: var(--err-soft); color: var(--err); } .sensor-card-quality.stale { background: var(--warn-soft); color: var(--warn); } .sensor-card-quality::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; } /* Forecast Card */ .forecast-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; transition: all var(--transition); } .forecast-card:hover { border-color: var(--fg-muted); box-shadow: var(--shadow); } .forecast-card-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); } .forecast-card-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-subtle); } .forecast-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; font-size: 0.875rem; } .forecast-row:not(:last-child) { border-bottom: 1px solid var(--border); } .forecast-time { color: var(--fg-subtle); font-variant-numeric: tabular-nums; white-space: nowrap; } .forecast-value { font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; } .forecast-conf { color: var(--fg-muted); font-size: 0.75rem; } /* Status Cards */ .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; } @media (max-width: 640px) { .status-grid { grid-template-columns: 1fr; } } .status-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; } .status-card-icon { width: 2.5rem; height: 2.5rem; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; margin-bottom: 0.75rem; } .status-card-icon.acc { background: var(--acc-soft); color: var(--acc); } .status-card-icon.ok { background: var(--ok-soft); color: var(--ok); } .status-card-icon.warn { background: var(--warn-soft); color: var(--warn); } .status-card-label { font-size: 0.75rem; color: var(--fg-subtle); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem; } .status-card-value { font-size: 1.5rem; font-weight: 700; font-family: "SF Mono", "Fira Code", "Monaco", "Cascadia Code", monospace; color: var(--fg); } /* Empty State */ .empty-state { text-align: center; padding: 3rem 1.5rem; color: var(--fg-muted); } .empty-state svg { width: 3rem; height: 3rem; margin: 0 auto 1rem; opacity: 0.5; } .empty-state-title { font-size: 1rem; font-weight: 600; color: var(--fg); margin-bottom: 0.5rem; } /* Footer */ .footer { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); text-align: center; font-size: 0.75rem; color: var(--fg-subtle); } /* Loading */ .loading { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--fg-muted); font-size: 0.875rem; } .spinner { width: 1rem; height: 1rem; border: 2px solid var(--border); border-top-color: var(--acc); border-radius: 50%; animation: spin 0.8s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } } /* Public Bar */ .public-bar { display: none; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; margin-bottom: 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); }</style></head><body><a class="skip-link" href="#main">Saltar al contenido principal</a><div class="wrapper"><header class="header" role="banner"><a aria class="brand" href="/"-label="SEMA - Inicio"><span aria class="brand-icon"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span class="brand-text"><span class="brand-name">SEMA</span><span class="brand-tagline">Estación Meteorológica</span></span></a><div class="header-actions"><nav aria class="nav" id="mainNav"-label="Navegación principal" style="display: flex;"><a class="nav-link active" data href="/"-i18n="dashboard"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><rect height="7" rx="1" width="7" x="3" y="3"/><rect height="7" rx="1" width="7" x="14" y="3"/><rect height="7" rx="1" width="7" x="3" y="14"/><rect height="7" rx="1" width="7" x="14" y="14"/></svg><span>Dashboard</span></a><a class="nav-link" data href="/sensors"-i18n="sensors"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><circle cx="12" cy="12" r="3"/></svg><span>Sensores</span></a><a class="nav-link" data href="/events"-i18n="events"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Eventos</span></a><a class="nav-link" data href="/config/network"-i18n="network"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><rect height="20" rx="2" width="20" x="2" y="2"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/><line x1="6.5" x2="6.51" y1="17.5" y2="17.5"/></svg><span>Red</span></a><a class="nav-link" data href="/config/sensors"-i18n="config"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Config</span></a><a class="nav-link" data href="/config/security"-i18n="security"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><rect height="14" rx="2" width="20" x="2" y="4"/><path d="M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14"/><circle cx="12" cy="11" r="2"/></svg><span>Seguridad</span></a><a class="nav-link" data href="/config/wind"-i18n="wind"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><span>Veleta</span></a><a class="nav-link" data href="/config/system"-i18n="system"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Sistema</span></a></nav><div class="header-actions" style="display: flex; align-items: center; gap: 0.5rem;"><button aria class="btn btn-ghost btn-sm btn-icon" onclick="toggleLang()"-label="Cambiar idioma" title="Idioma"><svg fill="none" height="18" stroke stroke="currentColor" viewBox="0 0 24 24" width="18"-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button><button aria class="btn btn-ghost btn-sm btn-icon" onclick="toggleTheme()"-label="Cambiar tema" title="Tema"><svg fill="none" height="18" id="themeIcon" stroke stroke="currentColor" viewBox="0 0 24 24" width="18"-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" x2="12" y1="1" y2="3"/><line x1="12" x2="12" y1="21" y2="23"/><line x1="4.22" x2="5.64" y1="4.22" y2="5.64"/><line x1="18.36" x2="19.78" y1="18.36" y2="19.78"/><line x1="1" x2="3" y1="12" y2="12"/><line x1="21" x2="23" y1="12" y2="12"/><line x1="4.22" x2="5.64" y1="19.78" y2="18.36"/><line x1="18.36" x2="19.78" y1="5.64" y2="4.22"/></svg></button><a class="btn btn-ghost btn-sm" data href="/logout" style="color: var(--err);"-i18n="logout"><svg fill="none" height="16" stroke stroke="currentColor" viewBox="0 0 24 24" width="16"-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>Salir</a></div></div></header><div aria class="public-bar" id="publicBar"-hidden="true"><button aria class="btn btn-ghost btn-sm" onclick="toggleTheme()"-label="Cambiar tema"><svg fill="none" height="18" stroke stroke="currentColor" viewBox="0 0 24 24" width="18"-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" x2="12" y1="1" y2="3"/><line x1="12" x2="12" y1="21" y2="23"/><line x1="4.22" x2="5.64" y1="4.22" y2="5.64"/><line x1="18.36" x2="19.78" y1="18.36" y2="19.78"/><line x1="1" x2="3" y1="12" y2="12"/><line x1="21" x2="23" y1="12" y2="12"/><line x1="4.22" x2="5.64" y1="19.78" y2="18.36"/><line x1="18.36" x2="19.78" y1="5.64" y2="4.22"/></svg></button><a class="btn btn-primary btn-sm" data href="/login"-i18n="login">🔐 Iniciar sesión</a></div><main id="main" role="main"><section aria class="section"-labelledby="status-title"><header class="section-header"><h2 class="section-title" id="status-title"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><span data-i18n="status">Estado de la Estación</span></h2></header><div class="status-grid" id="statusCards"><div aria class="status-card"-label="Estado del sistema"><div aria class="status-card-icon acc"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><circle cx="12" cy="12" r="10"/></div><div class="status-card-label" data-i18n="system">Sistema</div><div class="status-card-value" id="sysStatus">—</div></div><div aria class="status-card"-label="Uptime"><div aria class="status-card-icon ok"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></div><div class="status-card-label" data-i18n="uptime">Actividad</div><div class="status-card-value" id="uptime">—</div></div><div aria class="status-card"-label="Memoria libre"><div aria class="status-card-icon warn"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><rect height="16" rx="2" width="20" x="2" y="4"/><path d="M6 8h16M6 12h12M6 16h8"/></div><div class="status-card-label" data-i18n="freeHeap">Memoria</div><div class="status-card-value" id="freeHeap">—</div></div><div aria class="status-card"-label="Sensores activos"><div aria class="status-card-icon acc"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><circle cx="12" cy="12" r="3"/></div><div class="status-card-label" data-i18n="sensors">Sensores</div><div class="status-card-value" id="sensorCount">—</div></div></div></section><section aria class="section"-labelledby="sensors-title"><header class="section-header"><h2 class="section-title" id="sensors-title"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><circle cx="12" cy="12" r="3"/></svg><span data-i18n="sensors">Sensores Conectados</span></h2></header><div class="cards-grid" id="sensorCards"><div class="loading"><div class="spinner"></div><span data-i18n="loading">Cargando…</span></div></div></section><section aria class="section"-labelledby="forecast-title"><header class="section-header"><h2 class="section-title" id="forecast-title"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M13 2L3 14h9l-1 8 10-12h9l1-8z"/></svg><span data-i18n="forecast">Predicción</span></h2><p class="section-desc" data-i18n="forecastDesc">Tendencia estimada de temperatura, humedad y lluvia.</p></header><div class="cards-grid" id="forecastList"><div class="loading"><div class="spinner"></div><span data-i18n="loading">Cargando…</span></div></div></section><section aria class="section"-labelledby="diag-title"><header class="section-header"><h2 class="section-title" id="diag-title"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span data-i18n="diagnostics">Diagnóstico Rápido</span></h2></header><div class="status-grid" id="diagCards"><div aria class="status-card"-label="mDNS"><div aria class="status-card-icon acc"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><path d="M21 2H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path d="M18 13h-5"/><path d="M15 10h8"/><path d="M12 16h11"/><path d="M9 19h14"/></svg><div class="status-card-label" data-i18n="mdns">mDNS</div><div class="status-card-value" id="mdnsStatus">—</div></div><div aria class="status-card"-label="Salud"><div aria class="status-card-icon ok"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></div><div class="status-card-label" data-i18n="health">Salud</div><div class="status-card-value" id="healthStatus">—</div></div><div aria class="status-card"-label="Eventos"><div aria class="status-card-icon warn"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg><div class="status-card-label" data-i18n="events">Eventos</div><div class="status-card-value" id="eventsCount">—</div></div><div aria class="status-card"-label="Versión"><div aria class="status-card-icon warn"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><polyline points="4 17 4 7 10 7 10 3"/><line x1="12" x2="20" y1="17" y2="7"/><line x1="20" x2="20" y1="7" y2="17"/><line x1="4" x2="20" y1="21" y2="21"/></svg><div class="status-card-label" data-i18n="firmware">Firmware</div><div class="status-card-value" id="fwVersion">—</div></div></div></section></main><footer class="footer" role="contentinfo"><span id="foot">SEMA v—</span></footer></div><script>const MEAS = __MEAS_LABELS__; function measLabel(m) { const e = MEAS[m]; return e ? e[0] : m; } function fmtVal(v) { const n = Number(v); return isFinite(n) ? n.toFixed(2) : String(v); } function fmtTime(sec) { if (sec< 60) return sec + 's';
+  const m = Math.floor(sec / 60);
+  if (m < 60) return m + 'm';
+  const h = Math.floor(m / 60);
+  return h + 'h ' + (m % 60) + 'm';
 }
-</style>
-</head>
-<body>
-<h1>SEMA</h1>
-
-<div id="publicBar" style="display:none;align-items:center;gap:.5rem;margin:.4rem 0">
-  <button class="sec" onclick="toggleTheme()" style="margin:0">🌓</button>
-  <a href="/login" style="color:var(--acc);text-decoration:none">🔐 Login</a>
-</div>
-
-<nav class="nav" id="mainNav" aria-label="Navegación principal">
-  <div class="nav-links">
-    <a href="/">📊 <span data-i18n="dashboard">Dashboard</span></a>
-    <a href="/sensors">🌡️ <span data-i18n="sensors">Sensores</span></a>
-    <a href="/events">🔔 <span data-i18n="events">Eventos</span></a>
-    <a href="/config/network">🌐 <span data-i18n="network">Red</span></a>
-    <a href="/config/sensors">🔌 <span data-i18n="config">Config</span></a>
-    <a href="/config/security">🔐 <span data-i18n="security">Seguridad</span></a>
-    <a href="/config/wind">🧭 <span data-i18n="wind">Veleta</span></a>
-    <a href="/config/system">⚙️ <span data-i18n="system">Sistema</span></a>
-  </div>
-  <div class="nav-right">
-    <button class="sec" onclick="toggleLang()" aria-label="Cambiar idioma">🌐</button>
-    <button class="sec" onclick="toggleTheme()" aria-label="Cambiar tema">🌓</button>
-    <a href="/logout" class="out"><span data-i18n="logout">Salir</span></a>
-  </div>
-</nav>
-
-<section>
-  <h2>🌡️ <span data-i18n="sensors">Sensores</span></h2>
-  <p class="muted">Datos en vivo de los sensores conectados.</p>
-  <div class="cards" id="sensorCards"><span class="muted">Cargando…</span></div>
-</section>
-
-<section>
-  <h2>🔮 Predicción</h2>
-  <p class="muted">Tendencia estimada de temperatura, humedad y lluvia.</p>
-  <div class="fcards" id="forecastList"><span class="muted">Cargando…</span></div>
-</section>
-
-<script>
-const MEAS=__MEAS_LABELS__;
-function measLabel(m){const e=MEAS[m];return e?e[0]:m}
-function fmtVal(v){const n=Number(v);return isFinite(n)?n.toFixed(2):String(v)}
-function toggleTheme(){
+function toggleTheme() {
   document.body.classList.toggle('light');
-  try{localStorage.setItem('sema_theme', document.body.classList.contains('light')?'light':'dark');}catch(e){}
+  try { localStorage.setItem('sema_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) {}
 }
-try{if(localStorage.getItem('sema_theme')==='light')document.body.classList.add('light');}catch(e){}
-const I18N={
- es:{dashboard:'Dashboard',sensors:'Sensores',events:'Eventos',network:'Red',config:'Config',security:'Seguridad',wind:'Veleta',system:'Sistema',logout:'Salir'},
- en:{dashboard:'Dashboard',sensors:'Sensors',events:'Events',network:'Network',config:'Config',security:'Security',wind:'Wind vane',system:'System',logout:'Log out'}
+try { if (localStorage.getItem('sema_theme') === 'light') document.body.classList.add('light'); } catch (e) {}
+
+const I18N = {
+  es: { dashboard:'Dashboard', sensors:'Sensores', events:'Eventos', network:'Red', config:'Config', security:'Seguridad', wind:'Veleta', system:'Sistema', logout:'Salir', loading:'Cargando…', status:'Estado de la Estación', uptime:'Actividad', freeHeap:'Memoria', sensors:'Sensores', forecast:'Predicción', forecastDesc:'Tendencia estimada de temperatura, humedad y lluvia.', diagnostics:'Diagnóstico Rápido', mdns:'mDNS', health:'Salud', events:'Eventos', firmware:'Firmware', login:'Iniciar sesión' },
+  en: { dashboard:'Dashboard', sensors:'Sensors', events:'Events', network:'Network', config:'Config', security:'Security', wind:'Wind Vane', system:'System', logout:'Log out', loading:'Loading…', status:'Station Status', uptime:'Uptime', freeHeap:'Free Heap', sensors:'Sensors', forecast:'Forecast', forecastDesc:'Estimated trend for temperature, humidity, and rain.', diagnostics:'Quick Diagnostics', mdns:'mDNS', health:'Health', events:'Events', firmware:'Firmware', login:'Login' }
 };
-function applyLang(l){const d=I18N[l]||I18N.es;document.querySelectorAll('[data-i18n]').forEach(function(el){const k=el.getAttribute('data-i18n');if(d[k])el.textContent=d[k]});try{localStorage.setItem('sema_lang',l||'es')}catch(e){}}
-function toggleLang(){const cur=((localStorage.getItem('sema_lang')||'es')==='es')?'en':'es';applyLang(cur)}
-try{applyLang(localStorage.getItem('sema_lang')||'es')}catch(e){}
+function applyLang(l) { const d = I18N[l] || I18N.es; document.querySelectorAll('[data-i18n]').forEach(function(el){ const k = el.getAttribute('data-i18n'); if (d[k]) el.textContent = d[k]; }); try { localStorage.setItem('sema_lang', l || 'es'); } catch (e) {} }
+function toggleLang() { const cur = (localStorage.getItem('sema_lang') || 'es') === 'es' ? 'en' : 'es'; applyLang(cur); }
+try { applyLang(localStorage.getItem('sema_lang') || 'es'); } catch (e) {}
 
-function renderSensors(r){
-  const cat=r.catalog||[], ms=r.measurements||[];
-  const healthyIds=new Set(cat.filter(function(c){return c.healthy}).map(function(c){return c.id}));
-  const items=ms.filter(function(m){return healthyIds.has(m.sensor_id)||m.sensor_id==='DERIVED'});
-  const el=document.getElementById('sensorCards');
-  if(!items.length){el.innerHTML='<span class="muted">Sin sensores conectados.</span>';return;}
-  el.innerHTML=items.map(function(m){
-    const src=(m.sensor_id==='DERIVED')?'derivado':m.sensor_id;
-    return '<div class="card"><div class="t">'+measLabel(m.measurement)+'</div>'+
-      '<div class="v">'+fmtVal(m.value)+' <span>'+m.unit+'</span></div>'+
-      '<div class="s">'+src+' · '+(m.quality||'')+'</div></div>';
-  }).join('');
-}
-
-function loadForecast(){
-  const el=document.getElementById('forecastList');
-  fetch('/api/v1/forecast').then(function(r){return r.json()}).then(function(d){
-    const preds=d.predictions||[];
-    if(!preds.length){el.innerHTML='<span class="muted">Aún no hay datos suficientes.</span>';return;}
-    el.innerHTML=preds.map(function(p){
-      const hs=(p.horizons||[]).map(function(hz){
-        const v=hz.available?fmtVal(hz.value):'—';
-        const c=hz.available?Math.round(hz.confidence*100)+'%':'—';
-        return '<div class="frow"><span>+'+hz.hours+'h</span><b>'+v+'</b><span class="c">'+c+'</span></div>';
-      }).join('');
-      return '<div class="fcard"><div class="ft">'+measLabel(p.measurement)+'</div>'+hs+'</div>';
-    }).join('');
-  }).catch(function(){el.innerHTML='<span class="muted">Sin datos de predicción.</span>';});
-}
-
-async function refresh(){
-  try{
-    const s=await(await fetch('/api/v1/status')).json();
-    const y=await(await fetch('/api/v1/system')).json();
-    const foot=document.getElementById('foot');
-    if(foot) foot.textContent=s.name+' — v'+s.firmware+' — '+y.board;
-  }catch(e){const foot=document.getElementById('foot'); if(foot) foot.textContent='Sin conexión';}
-  try{
-    const r=await(await fetch('/api/v1/sensors')).json();
-    renderSensors(r);
-  }catch(e){}
-}
-
-async function boot(){
-  await refresh();
-  setInterval(refresh,5000);
-  loadForecast();
-  setInterval(loadForecast,60000);
-}
-if(!window.SEMA_AUTH){
-  document.getElementById('mainNav').style.display='none';
-  document.getElementById('publicBar').style.display='flex';
-}
-boot();
-</script>
-<footer id="foot" class="muted" style="margin-top:1rem;padding-top:.6rem;border-top:1px solid var(--bd);text-align:center;font-size:.8rem">—</footer>
-</body>
-</html>
+function renderSensors(r) {
+  const cat = r.catalog || [], ms = r.measurements || [];
+  const healthyIds = new Set(cat.filter(c =>c.healthy).map(c => c.id)); const items = ms.filter(m => healthyIds.has(m.sensor_id) || m.sensor_id === 'DERIVED'); const el = document.getElementById('sensorCards'); if (!items.length) { el.innerHTML = '<div class="empty-state"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="1.5"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><circle cx="12" cy="12" r="3"/></svg><div class="empty-state-title" data-i18n="noSensors">Sin sensores conectados</div></div>'; return; } el.innerHTML = items.map(m => { const src = (m.sensor_id === 'DERIVED') ? 'derivado' : m.sensor_id; const qualityClass = (m.quality === 'VALID') ? 'valid' : (m.quality === 'INVALID' ? 'invalid' : 'stale'); return '<div class="sensor-card"><div class="sensor-card-header"><span class="sensor-card-label">' + measLabel(m.measurement) + '</span><span class="sensor-card-source">' + src + '</span></div><div class="sensor-card-value">' + fmtVal(m.value) + '<span class="sensor-card-unit">' + m.unit + '</span></div><span class="sensor-card-quality ' + qualityClass + '">' + (m.quality || '—') + '</span></div>'; }).join(''); } function loadForecast() { const el = document.getElementById('forecastList'); fetch('/api/v1/forecast').then(r => r.json()).then(d => { const preds = d.predictions || []; if (!preds.length) { el.innerHTML = '<div class="empty-state"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h9l1-8z"/></svg><div class="empty-state-title" data-i18n="noForecast">Aún no hay datos suficientes para predicción</div></div>'; return; } el.innerHTML = preds.map(p => { const hs = (p.horizons || []).map(hz => { const v = hz.available ? fmtVal(hz.value) : '—'; const c = hz.available ? Math.round(hz.confidence * 100) + '%' : '—'; return '<div class="forecast-row"><span class="forecast-time">+' + hz.hours + 'h</span><span class="forecast-value">' + v + '</span><span class="forecast-conf">' + c + '</span></div>'; }).join(''); return '<div class="forecast-card"><div class="forecast-card-header"><span class="forecast-card-title">' + measLabel(p.measurement) + '</span></div>' + hs + '</div>'; }).join(''); }).catch(() => { el.innerHTML = '<div class="empty-state"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h9l1-8z"/></svg><div class="empty-state-title" data-i18n="noForecast">Sin datos de predicción</div></div>'; }); } async function refresh() { try { const s = await (await fetch('/api/v1/status')).json(); const y = await (await fetch('/api/v1/system')).json(); document.getElementById('sysStatus').textContent = s.station || 'SEMA'; document.getElementById('uptime').textContent = fmtTime(s.uptime_s || 0); document.getElementById('freeHeap').textContent = (s.free_heap / 1024).toFixed(0) + ' KB'; document.getElementById('sensorCount').textContent = (s.sensors?.online || 0) + ' / ' + (s.sensors?.total || 0); const foot = document.getElementById('foot'); if (foot) foot.textContent = (s.name || 'SEMA') + ' — v' + (s.firmware || '—') + ' — ' + (y.board || '—'); } catch (e) { const foot = document.getElementById('foot'); if (foot) foot.textContent = 'Sin conexión'; } try { const r = await (await fetch('/api/v1/sensors')).json(); renderSensors(r); } catch (e) {} try { const d = await (await fetch('/api/v1/diagnostics')).json(); document.getElementById('mdnsStatus').textContent = d.mdns_started ? 'Activo' : 'Inactivo'; document.getElementById('healthStatus').textContent = d.health || '—'; document.getElementById('eventsCount').textContent = d.events?.length || 0; document.getElementById('fwVersion').textContent = d.firmware || '—'; } catch (e) {} } async function boot() { await refresh(); setInterval(refresh, 5000); loadForecast(); setInterval(loadForecast, 60000); } if (!window.SEMA_AUTH) { document.getElementById('mainNav').style.display = 'none'; document.getElementById('publicBar').style.display = 'flex'; } boot();</script></body></html>
 )html";
   String html = kIndexHtml;
   html.replace("<script>", String("<script>window.SEMA_AUTH=") + (authed ? "true" : "false") + ";");
@@ -1223,9 +1150,18 @@ bool HttpServer::webAuthed() {
 }
 
 bool HttpServer::pinsLocked() const {
-  // Los pines solo se editan en la variante modular (SEMA_PINS_FROM_FILE=0) y en modo AP:
-  // en STA el equipo está operando y un cableado erróneo puede dañar hardware o personas.
-  return (SEMA_PINS_FROM_FILE != 0) || !core_->wifi().isAp();
+  // Los pines solo se editan en la variante PCB (SEMA_PINS_FROM_FILE=1) o cuando
+  // WiFi está habilitado y en modo STA (operando). En modo AP o si WiFi está
+  // completamente deshabilitado, los pines son editables.
+  if (SEMA_PINS_FROM_FILE != 0) {
+    return true;  // variante PCB: pines fijos
+  }
+  // Si WiFi no está inicializado (deshabilitado por flag SEMA_USE_WEB=0), permitir edición
+  if (!core_->wifi().isInitialized()) {
+    return false;
+  }
+  // Solo bloquear en modo STA (operando), no en AP
+  return !core_->wifi().isAp();
 }
 
 bool HttpServer::sessionAuthorized() {
@@ -1310,6 +1246,63 @@ void HttpServer::onHealth() {
     o["name"] = h.taskName(i);
     o["healthy"] = h.taskHealthy(h.taskName(i));
   }
+  String out;
+  serializeJson(doc, out);
+  server_.send(200, "application/json", out);
+}
+
+void HttpServer::onHealthReset() {
+  if (!webAuthed()) {
+    server_.send(401, "application/json", "{\"error\":\"unauthorized\"}");
+    return;
+  }
+  // Resetear contadores de salud del HealthMonitor
+  core_->health().reset();
+  DynamicJsonDocument doc(256);
+  doc["ok"] = true;
+  doc["message"] = "Health counters reset";
+  String out;
+  serializeJson(doc, out);
+  server_.send(200, "application/json", out);
+}
+
+void HttpServer::onHealthReeval() {
+  if (!webAuthed()) {
+    server_.send(401, "application/json", "{\"error\":\"unauthorized\"}");
+    return;
+  }
+  // Forzar re-evaluación inmediata de salud
+  core_->health().tick();
+  core_->health().taskHeartbeat("core.heartbeat");
+  core_->health().taskHeartbeat("sensors.read");
+  // Actualizar stats de sensores
+  core_->health().setSensorStats(core_->sensors().onlineCount(), core_->sensors().count());
+  
+  DynamicJsonDocument doc(256);
+  doc["ok"] = true;
+  doc["message"] = "Health re-evaluated";
+  doc["status"] = core_->health().status();
+  String out;
+  serializeJson(doc, out);
+  server_.send(200, "application/json", out);
+}
+
+void HttpServer::onMdns() {
+  if (!webAuthed()) {
+    server_.send(401, "application/json", "{\"error\":\"unauthorized\"}");
+    return;
+  }
+  const bool mdnsStarted = core_->wifi().mdnsStarted();
+  const String mdnsHostname = core_->wifi().mdnsHostname();
+  const String localIP = core_->wifi().localIP();
+  
+  DynamicJsonDocument doc(512);
+  doc["mdns_started"] = mdnsStarted;
+  doc["mdns_hostname"] = mdnsHostname;
+  doc["mdns_url"] = mdnsStarted ? ("http://" + mdnsHostname + ".local/") : "";
+  doc["local_ip"] = localIP;
+  doc["sta_mode"] = !core_->wifi().isAp();
+  
   String out;
   serializeJson(doc, out);
   server_.send(200, "application/json", out);
@@ -1416,6 +1409,23 @@ void HttpServer::onConfig() {
   }
 }
 
+// Verifica si una clave API tiene el rol requerido
+static bool checkRole(const String& rolesJson, const String& key, base::ApiRole requiredRole) {
+  if (rolesJson.length() == 0) return false;
+  DynamicJsonDocument doc(1024);
+  if (deserializeJson(doc, rolesJson)) return false;
+  const char* roleStr = doc[key] | "";
+  if (roleStr[0] == '\0') return false;
+  
+  base::ApiRole keyRole = base::ApiRole::None;
+  if (strcmp(roleStr, "viewer") == 0) keyRole = base::ApiRole::Viewer;
+  else if (strcmp(roleStr, "operator") == 0) keyRole = base::ApiRole::Operator;
+  else if (strcmp(roleStr, "admin") == 0) keyRole = base::ApiRole::Admin;
+  else if (strcmp(roleStr, "central_server") == 0) keyRole = base::ApiRole::CentralServer;
+  
+  return static_cast<uint8_t>(keyRole) >= static_cast<uint8_t>(requiredRole);
+}
+
 bool HttpServer::authorized() {
   // Credenciales: web local (api_key), Servidor Central (server_key) y las
   // claves adicionales con nombre (extra_keys). Sin claves → permitir.
@@ -1429,17 +1439,48 @@ bool HttpServer::authorized() {
   }
   const String key = server_.header("X-API-Key");
   if (sec.apiKey.length() > 0 && key == sec.apiKey) {
-    return true;
+    return true;  // apiKey siempre tiene rol admin
   }
   if (sec.serverKey.length() > 0 && key == sec.serverKey) {
-    return true;
+    return checkRole(sec.roles, key, base::ApiRole::CentralServer);
   }
   if (sec.extraKeys.length() > 0) {
     DynamicJsonDocument doc(1024);
     if (!deserializeJson(doc, sec.extraKeys)) {
       for (JsonPair p : doc.as<JsonObject>()) {
         if (String(p.value().as<const char*>()) == key) {
-          return true;
+          // Verificar rol para claves extra
+          return checkRole(sec.roles, p.key().c_str(), base::ApiRole::Operator);
+        }
+      }
+    }
+  }
+  return false;
+}
+
+// Verifica autorización con rol específico
+bool HttpServer::authorized(base::ApiRole requiredRole) {
+  const SecurityConfig& sec = core_->config().get().security;
+  if (sec.apiKey.length() == 0 && sec.serverKey.length() == 0 &&
+      sec.extraKeys.length() == 0) {
+    return requiredRole == base::ApiRole::None;
+  }
+  if (!server_.hasHeader("X-API-Key")) {
+    return false;
+  }
+  const String key = server_.header("X-API-Key");
+  if (sec.apiKey.length() > 0 && key == sec.apiKey) {
+    return requiredRole <= base::ApiRole::Admin;
+  }
+  if (sec.serverKey.length() > 0 && key == sec.serverKey) {
+    return checkRole(sec.roles, key, requiredRole);
+  }
+  if (sec.extraKeys.length() > 0) {
+    DynamicJsonDocument doc(1024);
+    if (!deserializeJson(doc, sec.extraKeys)) {
+      for (JsonPair p : doc.as<JsonObject>()) {
+        if (String(p.value().as<const char*>()) == key) {
+          return checkRole(sec.roles, p.key().c_str(), requiredRole);
         }
       }
     }
@@ -1664,6 +1705,9 @@ void HttpServer::onConfigIo() {
 #endif
 #if SEMA_USE_SC18IS602B
   core_->applySc18is602b();
+#endif
+#if SEMA_USE_MAX14830
+  core_->applyMax14830();
 #endif
 #if SEMA_USE_TCA9548A
   core_->applyTca9548a();
@@ -1907,6 +1951,7 @@ void HttpServer::onUpdateCheck() {
   resp["current"] = SEMA_FW_VERSION;
   resp["latest"] = "";
   resp["update"] = false;
+  resp["update_channel"] = core_->config().get().system.updateChannel;
   HTTPClient http;
   WiFiClientSecure client;
   client.setInsecure();  // solo para leer la versión; el OTA real usa X-SHA256
@@ -1949,7 +1994,8 @@ void HttpServer::onConfigPut() {
     return;
   }
   const String body = server_.arg("plain");
-  if (core_->config().applyJson(body)) {
+  String errorMsg;
+  if (core_->config().applyJson(body, &errorMsg)) {
     // Re-aplica la config sin reiniciar (sensores primero, luego el resto).
     core_->applySensors();
     core_->applyRules();
@@ -1983,7 +2029,14 @@ void HttpServer::onConfigPut() {
 #endif
     server_.send(200, "application/json", "{\"ok\":true}");
   } else {
-    server_.send(400, "application/json", "{\"error\":\"invalid config\"}");
+    DynamicJsonDocument doc(512);
+    doc["error"] = "invalid config";
+    if (errorMsg.length() > 0) {
+      doc["detail"] = errorMsg;
+    }
+    String out;
+    serializeJson(doc, out);
+    server_.send(400, "application/json", out);
   }
 }
 
@@ -2035,6 +2088,54 @@ void HttpServer::onOtaUpload() {
     if (!otaAuthorized_) {
       return;  // no escribir nada si no está autorizado
     }
+    
+    // Auto-backup antes de OTA (D-0046)
+    // 1. Backup de configuración (se guarda en NVS/LittleFS automáticamente)
+    
+    // 2. Copiar histórico a SD si está habilitado y el backend no es SD
+    // Esto asegura que el histórico sobreviva al OTA
+    if (core_->history().hasStorage() && core_->config().get().storage.sdEnabled) {
+      // El histórico ya se guarda en el backend configurado
+      // Si el backend es LittleFS/Flash, copiar a SD para persistencia
+      if (core_->history().backend() == base::HistoryStore::Backend::LittleFS ||
+          core_->history().backend() == base::HistoryStore::Backend::Flash) {
+        // Copiar /history.jsonl y /history.jsonl.agg de LittleFS a SD
+        const char* histPath = "/history.jsonl";
+        const char* aggPath = "/history.jsonl.agg";
+        
+        // Leer de LittleFS y escribir a SD
+        if (LittleFS.begin(true)) {
+          File src = LittleFS.open(histPath, "r");
+          if (src && src.size() > 0) {
+            File dst = SD.open(histPath, "w");
+            if (dst) {
+              uint8_t buf[512];
+              while (src.available()) {
+                size_t n = src.read(buf, sizeof(buf));
+                dst.write(buf, n);
+              }
+              dst.close();
+            }
+            src.close();
+          }
+          
+          File srcAgg = LittleFS.open(aggPath, "r");
+          if (srcAgg && srcAgg.size() > 0) {
+            File dstAgg = SD.open(aggPath, "w");
+            if (dstAgg) {
+              uint8_t buf[512];
+              while (srcAgg.available()) {
+                size_t n = srcAgg.read(buf, sizeof(buf));
+                dstAgg.write(buf, n);
+              }
+              dstAgg.close();
+            }
+            srcAgg.close();
+          }
+        }
+      }
+    }
+    
     if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
       Update.printError(Serial);
     }
@@ -2044,15 +2145,36 @@ void HttpServer::onOtaUpload() {
       Update.printError(Serial);
     }
   } else if (upload.status == UPLOAD_FILE_END) {
+    // Variables para verificación de firma (scope más amplio)
+    uint8_t sha[32] = {0};
+    bool shaComputed = false;
+    
     if (otaAuthorized_) {
       Update.end(true);
       // Verificación de integridad (opcional, cabecera X-SHA256).
       if (otaExpectedSha_.length() == 64) {
-        uint8_t sha[32] = {0};
         if (otaPartitionSha256(sha)) {
           otaShaOk_ = (toHex(sha, 32) == otaExpectedSha_);
+          shaComputed = true;
         } else {
           otaShaOk_ = false;
+        }
+      }
+    }
+    
+    // Verificación de firma OTA (opcional, si se configura otaPubKey)
+    // Se espera cabecera X-Signature con firma base64
+    if (otaShaOk_) {
+      const String& otaPubKey = core_->config().get().security.otaPubKey;
+      if (otaPubKey.length() > 0 && server_.hasHeader("X-Signature")) {
+        const String signatureB64 = server_.header("X-Signature");
+        // Calcular SHA si no se hizo antes
+        if (!shaComputed) {
+          otaPartitionSha256(sha);
+        }
+        // Verificar firma ECDSA/P-256 del SHA-256 de la partición
+        if (!verifyOtaSignature(otaPubKey, sha, signatureB64)) {
+          otaShaOk_ = false;  // Invalidar si la firma no coincide
         }
       }
     }
@@ -2073,6 +2195,397 @@ void HttpServer::onOta() {
   server_.send(200, "application/json", "{\"ok\":true}");
   delay(100);
   ESP.restart();
+}
+
+// =============================================================================
+// OTA Rollback — cambia a la partición anterior (app0 <-> app1)
+// =============================================================================
+void HttpServer::onOtaRollback() {
+  if (!webAuthed()) {
+    server_.send(401, "application/json", "{\"error\":\"unauthorized\"}");
+    return;
+  }
+  const esp_partition_t* running = esp_ota_get_running_partition();
+  const esp_partition_t* next = esp_ota_get_next_update_partition(nullptr);
+  if (!running || !next) {
+    server_.send(500, "application/json", "{\"error\":\"partition error\"}");
+    return;
+  }
+  esp_err_t err = esp_ota_set_boot_partition(next);
+  if (err != ESP_OK) {
+    server_.send(500, "application/json", "{\"error\":\"set boot partition failed\"}");
+    return;
+  }
+  DynamicJsonDocument doc(256);
+  doc["ok"] = true;
+  doc["from"] = running->label;
+  doc["to"] = next->label;
+  String out;
+  serializeJson(doc, out);
+  server_.send(200, "application/json", out);
+  delay(100);
+  ESP.restart();
+}
+// =============================================================================
+// OTA Status — información de particiones OTA
+// =============================================================================
+
+void HttpServer::onOtaStatus() {
+  if (!webAuthed()) {
+    server_.send(401, "application/json", "{\"error\":\"unauthorized\"}");
+    return;
+  }
+  const esp_partition_t* running = esp_ota_get_running_partition();
+  const esp_partition_t* next = esp_ota_get_next_update_partition(nullptr);
+  esp_ota_img_states_t runningState = ESP_OTA_IMG_UNDEFINED;
+  esp_ota_img_states_t nextState = ESP_OTA_IMG_UNDEFINED;
+  if (running) esp_ota_get_state_partition(running, &runningState);
+  if (next) esp_ota_get_state_partition(next, &nextState);
+  
+  DynamicJsonDocument doc(512);
+  JsonArray parts = doc.createNestedArray("partitions");
+  if (running) {
+    JsonObject o = parts.createNestedObject();
+    o["label"] = running->label;
+    o["type"] = "app";
+    o["subtype"] = running->subtype;
+    o["address"] = "0x" + String(running->address, HEX);
+    o["size"] = running->size;
+    o["running"] = true;
+    o["state"] = otaStateName(runningState);
+  }
+  if (next && next != running) {
+    JsonObject o = parts.createNestedObject();
+    o["label"] = next->label;
+    o["type"] = "app";
+    o["subtype"] = next->subtype;
+    o["address"] = "0x" + String(next->address, HEX);
+    o["size"] = next->size;
+    o["running"] = false;
+    o["state"] = otaStateName(nextState);
+  }
+  // otadata partition
+  const esp_partition_t* otadata = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_OTA, nullptr);
+  if (otadata) {
+    JsonObject o = parts.createNestedObject();
+    o["label"] = otadata->label;
+    o["type"] = "data";
+    o["subtype"] = "ota";
+    o["address"] = "0x" + String(otadata->address, HEX);
+    o["size"] = otadata->size;
+    o["running"] = false;
+    o["state"] = "metadata";
+  }
+  String out;
+  serializeJson(doc, out);
+  server_.send(200, "application/json", out);
+}
+
+// =============================================================================
+// mTLS Helpers para OTA seguro
+// =============================================================================
+void HttpServer::setOtaClientCert(const String& cert, const String& key) {
+  otaClientCert_ = cert;
+  otaClientKey_ = key;
+  otaMtlsEnabled_ = (cert.length() > 0 && key.length() > 0);
+}
+
+void HttpServer::setOtaCaCert(const String& caCert) {
+  otaCaCert_ = caCert;
+}
+
+void HttpServer::setOtaVerifyServer(bool verify) {
+  otaVerifyServer_ = verify;
+}
+
+WiFiClientSecure HttpServer::createOtaClient() const {
+  WiFiClientSecure client;
+  
+  if (otaMtlsEnabled_) {
+    // Configurar certificado y clave del cliente para mTLS
+    if (otaClientCert_.length() > 0 && otaClientKey_.length() > 0) {
+      client.setCertificate(otaClientCert_.c_str());
+      client.setPrivateKey(otaClientKey_.c_str());
+    }
+  }
+  
+  if (otaCaCert_.length() > 0) {
+    // Configurar CA para validar servidor
+    client.setCACert(otaCaCert_.c_str());
+  } else if (!otaVerifyServer_) {
+    // Sin CA y sin verificación = insecure (solo para desarrollo)
+    client.setInsecure();
+  }
+  // Si otaVerifyServer_ = true y no hay CA, fallará la conexión (seguro)
+  
+  return client;
+}
+
+// =============================================================================
+// OTA mTLS Config — configurar certificados mTLS (GET/POST)
+// =============================================================================
+void HttpServer::onOtaMtlsConfig() {
+  if (!webAuthed()) {
+    server_.send(401, "application/json", "{\"error\":\"unauthorized\"}");
+    return;
+  }
+  
+  if (server_.method() == HTTP_GET) {
+    // Devolver configuración actual (sin claves privadas)
+    DynamicJsonDocument doc(512);
+    doc["mtls_enabled"] = otaMtlsEnabled_;
+    doc["verify_server"] = otaVerifyServer_;
+    doc["has_client_cert"] = (otaClientCert_.length() > 0);
+    doc["has_client_key"] = (otaClientKey_.length() > 0);
+    doc["has_ca_cert"] = (otaCaCert_.length() > 0);
+    String out;
+    serializeJson(doc, out);
+    server_.send(200, "application/json", out);
+    return;
+  }
+  
+  if (server_.method() == HTTP_POST) {
+    if (!server_.hasArg("plain")) {
+      server_.send(400, "application/json", "{\"error\":\"body required\"}");
+      return;
+    }
+    
+    DynamicJsonDocument doc(4096);
+    if (deserializeJson(doc, server_.arg("plain"))) {
+      server_.send(400, "application/json", "{\"error\":\"invalid json\"}");
+      return;
+    }
+    
+    if (doc.containsKey("client_cert")) setOtaClientCert(doc["client_cert"] | "", doc["client_key"] | "");
+    if (doc.containsKey("ca_cert")) setOtaCaCert(doc["ca_cert"] | "");
+    if (doc.containsKey("verify_server")) setOtaVerifyServer(doc["verify_server"] | false);
+    if (doc.containsKey("enabled")) {
+      if (!(doc["enabled"] | false)) {
+        otaMtlsEnabled_ = false;
+        otaClientCert_ = "";
+        otaClientKey_ = "";
+        otaCaCert_ = "";
+      }
+    }
+    
+    server_.send(200, "application/json", "{\"ok\":true}");
+    return;
+  }
+  
+  server_.send(405, "application/json", "{\"error\":\"method not allowed\"}");
+}
+
+// =============================================================================
+// OTA Get Binary — descargar binary compilado directamente desde el dispositivo
+// =============================================================================
+void HttpServer::onOtaGetBinary() {
+  if (!webAuthed()) {
+    server_.send(401, "application/json", "{\"error\":\"unauthorized\"}");
+    return;
+  }
+  
+  // Obtener partición running actual
+  const esp_partition_t* running = esp_ota_get_running_partition();
+  if (!running) {
+    server_.send(500, "application/json", "{\"error\":\"no running partition\"}");
+    return;
+  }
+  
+  // Verificar Range header para descarga por bloques
+  size_t rangeStart = 0, rangeEnd = running->size - 1;
+  bool rangeSupported = server_.hasHeader("Range");
+  if (rangeSupported) {
+    String rangeHeader = server_.header("Range");
+    if (rangeHeader.startsWith("bytes=")) {
+      String range = rangeHeader.substring(6);
+      int dashIdx = range.indexOf('-');
+      if (dashIdx >= 0) {
+        rangeStart = range.substring(0, dashIdx).toInt();
+        if (dashIdx + 1 < range.length()) {
+          rangeEnd = range.substring(dashIdx + 1).toInt();
+        }
+      }
+    }
+  }
+  
+  size_t contentLength = rangeEnd - rangeStart + 1;
+  
+  // Configurar respuesta
+  if (rangeSupported) {
+    server_.sendHeader("Content-Range", "bytes " + String(rangeStart) + "-" + String(rangeEnd) + "/" + String(running->size));
+    server_.sendHeader("Accept-Ranges", "bytes");
+  }
+  server_.sendHeader("Content-Length", String(contentLength));
+  server_.sendHeader("Content-Type", "application/octet-stream");
+  server_.sendHeader("Content-Disposition", "attachment; filename=\"sema_" + String(SEMA_FW_VERSION) + "_" + SEMA_BOARD_ID + ".bin\"");
+  
+  // Calcular SHA-256 del rango si se solicita
+  String expectedSha = "";
+  if (server_.hasArg("sha256")) {
+    expectedSha = server_.arg("sha256");
+  }
+  
+  server_.setContentLength(contentLength);
+  server_.send(200, "application/octet-stream", "");
+  
+  // Stream del firmware desde flash
+  uint8_t buffer[1024];
+  size_t totalRead = 0;
+  uint32_t address = running->address + rangeStart;
+  
+  while (totalRead < contentLength) {
+    size_t toRead = min(sizeof(buffer), contentLength - totalRead);
+    esp_err_t err = esp_partition_read(running, address + totalRead, buffer, toRead);
+    if (err != ESP_OK) {
+      break;
+    }
+    server_.client().write(buffer, toRead);
+    totalRead += toRead;
+  }
+}
+
+// =============================================================================
+// OTA Check — consultar última release en GitHub
+// =============================================================================
+void HttpServer::onOtaCheck() {
+  if (!webAuthed()) {
+    server_.send(401, "application/json", "{\"error\":\"unauthorized\"}");
+    return;
+  }
+  WiFiClientSecure client = createOtaClient();
+  HTTPClient http;
+  http.setTimeout(10000);
+  // Usar API de GitHub para obtener la última release
+  String url = "https://api.github.com/repos/AlessandroKlein/SEMA/releases/latest";
+  http.begin(client, url);
+  http.addHeader("User-Agent", "SEMA-OTA");
+  int code = http.GET();
+  if (code != 200) {
+    server_.send(502, "application/json", "{\"error\":\"github api failed\", \"code\":" + String(code) + "}");
+    http.end();
+    return;
+  }
+  String payload = http.getString();
+  http.end();
+  
+  DynamicJsonDocument doc(2048);
+  if (deserializeJson(doc, payload)) {
+    server_.send(500, "application/json", "{\"error\":\"json parse failed\"}");
+    return;
+  }
+  String latestVersion = doc["tag_name"] | "";
+  String htmlUrl = doc["html_url"] | "";
+  JsonArray assets = doc["assets"].as<JsonArray>();
+  String firmwareUrl = "";
+  String firmwareSha = "";
+  for (JsonObject asset : assets) {
+    String name = asset["name"] | "";
+    if (name.endsWith("_esp32-wroom-w5500-4mb.bin") || name.endsWith("_esp32doit-devkit-v1.bin")) {
+      firmwareUrl = asset["browser_download_url"] | "";
+      // El SHA-256 debería estar en el nombre del asset o en un asset separado
+      break;
+    }
+  }
+  
+  DynamicJsonDocument resp(1024);
+  resp["current_version"] = SEMA_FW_VERSION;
+  resp["latest_version"] = latestVersion;
+  resp["update_available"] = (latestVersion != "" && latestVersion != "v" + String(SEMA_FW_VERSION));
+  resp["html_url"] = htmlUrl;
+  resp["firmware_url"] = firmwareUrl;
+  resp["firmware_sha256"] = firmwareSha;
+  
+  String out;
+  serializeJson(resp, out);
+  server_.send(200, "application/json", out);
+}
+
+// =============================================================================
+// OTA Download — descargar firmware desde GitHub (soporta HTTP Range para reanudación)
+// =============================================================================
+void HttpServer::onOtaDownload() {
+  if (!webAuthed()) {
+    server_.send(401, "application/json", "{\"error\":\"unauthorized\"}");
+    return;
+  }
+  if (!server_.hasArg("url")) {
+    server_.send(400, "application/json", "{\"error\":\"url required\"}");
+    return;
+  }
+  String url = server_.arg("url");
+  String expectedSha = server_.hasArg("sha256") ? server_.arg("sha256") : "";
+  
+  // Verificar si el cliente soporta Range (para reanudación)
+  bool rangeSupported = server_.hasHeader("Range");
+  size_t rangeStart = 0, rangeEnd = 0;
+  if (rangeSupported) {
+    String rangeHeader = server_.header("Range");
+    // Formato: "bytes=START-END" o "bytes=START-"
+    if (rangeHeader.startsWith("bytes=")) {
+      String range = rangeHeader.substring(6);
+      int dashIdx = range.indexOf('-');
+      if (dashIdx >= 0) {
+        rangeStart = range.substring(0, dashIdx).toInt();
+        if (dashIdx + 1 < range.length()) {
+          rangeEnd = range.substring(dashIdx + 1).toInt();
+        }
+      }
+    }
+  }
+  
+  WiFiClientSecure client = createOtaClient();
+  HTTPClient http;
+  http.setTimeout(30000);
+  http.begin(client, url);
+  if (rangeSupported && rangeStart > 0) {
+    http.addHeader("Range", "bytes=" + String(rangeStart) + "-");
+  }
+  int code = http.GET();
+  if (code != 200 && code != 206) {
+    server_.send(502, "application/json", "{\"error\":\"download failed\", \"code\":" + String(code) + "}");
+    http.end();
+    return;
+  }
+  
+  // Verificar Content-Length
+  int contentLength = http.getSize();
+  if (contentLength <= 0) {
+    server_.send(502, "application/json", "{\"error\":\"invalid content length\"}");
+    http.end();
+    return;
+  }
+  
+  // Configurar respuesta con headers para Range
+  if (code == 206) {
+    server_.sendHeader("Content-Range", "bytes " + String(rangeStart) + "-" + String(rangeStart + contentLength - 1) + "/" + String(rangeStart + contentLength));
+    server_.sendHeader("Accept-Ranges", "bytes");
+  }
+  server_.sendHeader("Content-Length", String(contentLength));
+  server_.sendHeader("Content-Type", "application/octet-stream");
+  server_.sendHeader("Content-Disposition", "attachment; filename=\"firmware.bin\"");
+  if (!expectedSha.isEmpty()) {
+    server_.sendHeader("X-SHA256", expectedSha);
+  }
+  
+  // Stream del firmware a la respuesta HTTP (chunked para archivos grandes)
+  WiFiClient& stream = http.getStream();
+  server_.setContentLength(contentLength);
+  server_.send(200, "application/octet-stream", "");
+  
+  uint8_t buffer[1024];
+  size_t totalRead = 0;
+  while (stream.connected() && totalRead < contentLength) {
+    size_t available = stream.available();
+    if (available > 0) {
+      size_t toRead = min(available, sizeof(buffer));
+      size_t read = stream.readBytes(buffer, toRead);
+      server_.client().write(buffer, read);
+      totalRead += read;
+    } else {
+      delay(1);
+    }
+  }
+  http.end();
 }
 
 void HttpServer::onCapabilities() {
@@ -2125,6 +2638,7 @@ void HttpServer::onDiagnostics() {
   doc["health"] = core_->health().status();
   doc["history"]["entries"] = core_->history().count();
   doc["history"]["max"] = core_->history().maxEntries();
+  doc["history"]["status"] = core_->history().status();
   doc["tasks"] = core_->scheduler().count();
   doc["modules"] = core_->modules().count();
   doc["events"] = core_->eventLog().events().size();
@@ -2862,6 +3376,21 @@ void HttpServer::onZigbeeWrite() {
 
 void HttpServer::onNotFound() {
   server_.send(404, "application/json", "{\"error\":\"not found\"}");
+}
+
+// =============================================================================
+// OTA State Name helper
+// =============================================================================
+const char* otaStateName(esp_ota_img_states_t state) {
+  switch (state) {
+    case ESP_OTA_IMG_NEW: return "NEW";
+    case ESP_OTA_IMG_PENDING_VERIFY: return "PENDING_VERIFY";
+    case ESP_OTA_IMG_VALID: return "VALID";
+    case ESP_OTA_IMG_INVALID: return "INVALID";
+    case ESP_OTA_IMG_ABORTED: return "ABORTED";
+    case ESP_OTA_IMG_UNDEFINED: return "UNDEFINED";
+    default: return "UNKNOWN";
+  }
 }
 
 }  // namespace base

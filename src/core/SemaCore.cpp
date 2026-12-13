@@ -72,6 +72,17 @@ void SemaCore::setup() {
 
   config_.load();
   history_.setRetentionSeconds(config_.get().storage.retentionDays * 86400);
+  
+  // Configurar backend de almacenamiento según config
+  const String& backendStr = config_.get().storage.backend;
+  if (backendStr == "sd") {
+    history_.setBackend(HistoryStore::Backend::SD);
+  } else if (backendStr == "flash") {
+    history_.setBackend(HistoryStore::Backend::Flash);
+  } else {
+    history_.setBackend(HistoryStore::Backend::LittleFS);
+  }
+  
   // Histórico en microSD (SPI). Solo se guarda si la SD está habilitada y conectada;
   // si no, las gráficas quedan vacías para no gastar memoria interna.
   if (config_.get().storage.sdEnabled) {
@@ -91,7 +102,7 @@ void SemaCore::setup() {
                 config_.get().station.name.c_str(),
                 config_.get().station.id.c_str());
   Serial.printf("Config válida: %s\n", config_.valid() ? "sí" : "no");
-  Serial.printf("Wake reason: %u\n", PowerManager::instance().wakeReason());
+  Serial.printf("Wake reason: %lu\n", PowerManager::instance().wakeReason());
   if (config_.get().energy.rainPin != 0) {
     PowerManager::instance().enableRainWakeup(config_.get().energy.rainPin);
   }
@@ -199,7 +210,7 @@ void SemaCore::setup() {
 
   // Suscriptor de alarmas (D-0045): por ahora registra en serial.
   events_.subscribe(EventType::Alarm, [](const Event& e) {
-    Serial.printf("[ALARM] %s → %s = %d\n", e.correlationId.c_str(), e.source.c_str(), e.value);
+    Serial.printf("[ALARM] %s → %s = %ld\n", e.correlationId.c_str(), e.source.c_str(), e.value);
   });
 
   // Watchdog jerárquico por tarea: cada tarea registra su timeout y late en cada
@@ -224,9 +235,46 @@ void SemaCore::setup() {
         coreHooks().forecastAddSample(m.measurement.c_str(), m.timestamp, m.value);
       }
       history_.append(m);
-      publishers_.publishAll(m);
+      publishers_.enqueue(m);  // Async non-blocking queue
     }
     rules_.evaluate(sensors_.measurements());
+    
+    // Deep sleep cycle: check if we should enter deep sleep after reading
+    const auto& energyConfig = config_.get().energy;
+    const auto& profile = PowerManager::instance().profile();
+    if ((profile == EnergyProfile::LowPower || profile == EnergyProfile::UltraLowPower) &&
+        !wifi_.isAp()) {  // No deep sleep in AP mode
+      // Configurar wake sources
+      std::vector<WakeupSource> sources = {WakeupSource::Timer};
+      if (energyConfig.rainPin != 0) {
+        sources.push_back(WakeupSource::GPIO);
+        // Configurar el pin de lluvia para wake-up antes de dormir
+        PowerManager::instance().enableRainWakeup(energyConfig.rainPin);
+      }
+      
+      // Solo dormir si hay sensores y el ciclo de lectura completó
+      if (sensors_.count() > 0) {
+        const uint32_t sleepDuration = PowerManager::instance().config().sleepDurationSec;
+        if (sleepDuration > 0) {
+          // Preparar y entrar en deep sleep
+          PowerManager::instance().sleep(sources, sleepDuration);
+          // No se regresa de esp_deep_sleep_start()
+        }
+      }
+    }
+  });
+
+  // Prune histórico cada hora (limpia entradas antiguas según retentionDays)
+  scheduler_.add("history.prune", 3600000, [this]() {
+    history_.prune(nowEpoch());
+  });
+
+  // Hourly periodic hook (for domain tasks like forecast persistence)
+  scheduler_.add("domain.periodicHourly", 3600000, [this]() {
+    if (coreHooks().periodicHourly) {
+      coreHooks().periodicHourly();
+    }
+  });
 #if SEMA_USE_MODBUS_TCP
     // Modbus TCP: publica las mediciones activas como holding registers y los
     // GPIO de entrada como coils. Registro/coil N = índice N (sin placa fija).
@@ -280,7 +328,6 @@ void SemaCore::setup() {
       bacnet_.setBinaryCount(binIdx);
     }
 #endif
-  });
 
   modules_.enableAll();
 
@@ -420,6 +467,29 @@ void SemaCore::applySc18is602b() {
 }
 #endif
 
+#if SEMA_USE_MAX14830
+void SemaCore::applyMax14830() {
+  // Itera sobre spiExpanders y configura los de tipo MAX14830
+  const auto& expanders = config_.get().spiExpanders;
+  Max14830Manager::Config cfg;
+  cfg.csPin = 0;
+  cfg.baudrate = 9600;
+  for (uint8_t i = 0; i < 4; ++i) {
+    cfg.portModes[i] = 0;
+  }
+  
+  for (const auto& exp : expanders) {
+    if (exp.type == "MAX14830" && exp.csPin != 0) {
+      cfg.csPin = exp.csPin;
+      // Para simplificar, usamos el primer MAX14830 encontrado
+      // En una implementación completa se soportarían múltiples chips
+      break;
+    }
+  }
+  max14830_.apply(cfg);
+}
+#endif
+
 #if SEMA_USE_TCA9548A
 void SemaCore::applyTca9548a() {
   tca9548a_.apply(config_.get().tca9548a);
@@ -523,6 +593,9 @@ void SemaCore::loop() {
       history_.aggregate(3600, cutoff);
     }
   }
+  // Process publisher queue (non-blocking, max 500ms per loop iteration)
+  publishers_.processQueue(500);
+  
   scheduler_.run();
 }
 

@@ -1,0 +1,59 @@
+# =============================================================================
+# ESP32-Base — .gitignore
+# =============================================================================
+
+# Build artifacts
+.pio/
+build/
+*.bin
+*.elf
+*.map
+firmware.bin
+firmware_manifest.json
+
+# PlatformIO
+.pioenvs/
+.piolibdeps/
+
+# VS Code / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Secrets (NUNCA commitear)
+include/secrets.h
+.env
+.env.local
+*.pem
+*.key
+*.crt
+*.p12
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Coverage
+coverage/
+*.coverage
+
+# Documentation build
+site/
+docs/site/

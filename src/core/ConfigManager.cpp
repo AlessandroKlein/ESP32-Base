@@ -54,6 +54,8 @@ bool ConfigManager::load() {
       raw = f.readString();
       f.close();
       if (raw.length() > 0 && deserialize(raw) && validate(config_)) {
+        // Intentar migrar si la schema version es antigua
+        migrate();
         valid_ = true;
         return true;
       }
@@ -62,6 +64,8 @@ bool ConfigManager::load() {
   // 2) Backward-compat: config previa en NVS (se migra al guardar).
   if (store_.getString(kConfigKey, raw) && raw.length() > 0) {
     if (deserialize(raw) && validate(config_)) {
+      // Intentar migrar si la schema version es antigua
+      migrate();
       valid_ = true;
       return true;
     }
@@ -125,21 +129,29 @@ bool ConfigManager::apply(const Config& next) {
   return true;
 }
 
-bool ConfigManager::validate(const Config& c) const {
+bool ConfigManager::validate(const Config& c, String* errorOut) const {
   if (c.schemaVersion != 1) {
+    if (errorOut) *errorOut = "Schema version mismatch: expected 1, got " + String(c.schemaVersion) + ". Config discarded. Use /api/v1/config with correct schema.";
     return false;
   }
   if (c.station.id.length() == 0) {
+    if (errorOut) *errorOut = "Station ID required";
     return false;
   }
   if (c.network.mode != "STA" && c.network.mode != "AP") {
+    if (errorOut) *errorOut = "Invalid network mode: must be STA or AP";
     return false;
   }
   if (c.storage.backend != "littlefs" && c.storage.backend != "flash" &&
       c.storage.backend != "sd") {
+    if (errorOut) *errorOut = "Invalid storage backend: must be littlefs, flash, or sd";
     return false;
   }
   return true;
+}
+
+bool ConfigManager::validate(const Config& c) const {
+  return validate(c, nullptr);
 }
 
 bool ConfigManager::serialize(String& out) const {
@@ -161,6 +173,7 @@ bool ConfigManager::serialize(String& out) const {
   doc["system"]["log_level"] = config_.system.logLevel;
   doc["system"]["units"] = config_.system.units;
   doc["system"]["lang"] = config_.system.lang;
+  doc["system"]["update_channel"] = config_.system.updateChannel;
   doc["system"]["altitude"] = config_.system.weather.altitude;
   doc["system"]["wind_north_offset"] = config_.system.weather.windNorthOffset;
   doc["system"]["wind_direction_pin"] = config_.system.weather.windDirectionPin;
@@ -226,6 +239,9 @@ bool ConfigManager::serialize(String& out) const {
     o["unit"] = s.unit;
     o["scale"] = s.scale;
     o["offset"] = s.offset;
+    o["debounce_us"] = s.debounceUs;
+    o["samples"] = s.samples;
+    o["filter_config"] = s.filterConfig;
   }
   JsonArray gpio = doc.createNestedArray("gpio");
   for (const GpioSpec& g : config_.gpio) {
@@ -369,6 +385,7 @@ bool ConfigManager::parseInto(const String& in, Config& c) {
   c.system.logLevel = doc["system"]["log_level"] | "INFO";
   c.system.units = doc["system"]["units"] | "metric";
   c.system.lang = doc["system"]["lang"] | "es";
+  c.system.updateChannel = doc["system"]["update_channel"] | "stable";
   c.system.weather.altitude = doc["system"]["altitude"] | 0.0f;
   c.system.weather.windNorthOffset = doc["system"]["wind_north_offset"] | 0.0f;
   c.system.weather.windDirectionPin = doc["system"]["wind_direction_pin"] | 0;
@@ -436,6 +453,9 @@ bool ConfigManager::parseInto(const String& in, Config& c) {
     s.unit = o["unit"] | "";
     s.scale = o["scale"] | 1.0f;
     s.offset = o["offset"] | 0.0f;
+    s.debounceUs = o["debounce_us"] | 1000;
+    s.samples = o["samples"] | 16;
+    s.filterConfig = o["filter_config"] | "";
     c.sensors.push_back(s);
   }
   c.gpio.clear();
@@ -583,6 +603,62 @@ bool ConfigManager::applyJson(const String& json) {
     return false;
   }
   return apply(next);
+}
+
+bool ConfigManager::applyJson(const String& json, String* errorOut) {
+  Config next;
+  if (!parseInto(json, next)) {
+    if (errorOut) *errorOut = "JSON parse error";
+    return false;
+  }
+  if (!validate(next, errorOut)) {
+    return false;
+  }
+  return apply(next);
+}
+
+bool ConfigManager::migrate() {
+  // Si la config ya está en schema actual, no hay nada que hacer
+  if (config_.schemaVersion == SEMA_CONFIG_SCHEMA_VERSION) {
+    return true;
+  }
+  
+  Config migrated = config_;
+  if (!migrateConfig(migrated, config_.schemaVersion, SEMA_CONFIG_SCHEMA_VERSION)) {
+    return false;
+  }
+  
+  // Aplicar la config migrada (valida + guarda + rollback si falla)
+  return apply(migrated);
+}
+
+bool ConfigManager::migrateConfig(Config& c, uint32_t fromSchema, uint32_t toSchema) {
+  // Migración paso a paso por cada versión
+  // Actualmente solo schema 1, pero preparada para futuras versiones
+  
+  if (fromSchema == 0) {
+    // Config antigua sin schema version (pre-v1)
+    c.schemaVersion = 1;
+    // Establecer defaults para campos nuevos
+    if (c.storage.backend.length() == 0) c.storage.backend = "littlefs";
+    if (c.storage.retentionDays == 0) c.storage.retentionDays = 30;
+    if (c.system.timezone.length() == 0) c.system.timezone = "America/Argentina/Buenos_Aires";
+    if (c.system.units.length() == 0) c.system.units = "metric";
+    if (c.system.lang.length() == 0) c.system.lang = "es";
+    if (c.network.hostname.length() == 0) c.network.hostname = "sema-001";
+    if (c.network.mode.length() == 0) c.network.mode = "STA";
+    if (c.station.id.length() == 0) c.station.id = "SEMA-001";
+  }
+  
+  // Aquí se añadirían migraciones para schema 2, 3, etc.
+  // Ejemplo para schema 2:
+  // if (c.schemaVersion < 2 && toSchema >= 2) {
+  //   // Migración específica v1 -> v2
+  //   c.schemaVersion = 2;
+  // }
+  
+  c.schemaVersion = toSchema;
+  return true;
 }
 
 }  // namespace base

@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 #include <SD.h>
+#include <LittleFS.h>
 #include <map>
 
 namespace base {
@@ -29,16 +30,45 @@ bool parseMeasurement(const String& line, Measurement& m) {
 bool HistoryStore::begin(const char* path) {
   path_ = path;
   aggPath_ = String(path) + ".agg";
-  // El histórico vive en la microSD (SPI). Sin SD activa no se almacena nada:
-  // las gráficas quedan vacías para no gastar memoria interna (ver enableSd).
   count_ = 0;
+  
+  // Inicializar LittleFS si no se ha hecho
+  if (backend_ == Backend::LittleFS || backend_ == Backend::Flash) {
+    // LittleFS ya debería estar montado por ConfigManager
+    countEntries();
+  }
   return true;
+}
+
+void HistoryStore::countEntries() {
+  if (backend_ == Backend::SD) {
+    if (!sdEnabled_) return;
+    File f = SD.open(path_, "r");
+    if (f) {
+      while (f.available()) {
+        f.readStringUntil('\n');
+        ++count_;
+      }
+      f.close();
+    }
+  } else {
+    // LittleFS/Flash
+    File f = LittleFS.open(path_, "r");
+    if (f) {
+      while (f.available()) {
+        f.readStringUntil('\n');
+        ++count_;
+      }
+      f.close();
+    }
+  }
 }
 
 bool HistoryStore::enableSd(uint8_t csPin) {
   // SD.begin(cs) usa el bus SPI por defecto (VSPI/FSPI) con su chip-select.
   sdEnabled_ = SD.begin(csPin);
   if (sdEnabled_) {
+    backend_ = Backend::SD;
     // Cuenta las entradas ya existentes (una línea JSON por medición).
     count_ = 0;
     File f = SD.open(path_, "r");
@@ -54,12 +84,17 @@ bool HistoryStore::enableSd(uint8_t csPin) {
 }
 
 bool HistoryStore::rotate() {
-  if (!sdEnabled_) {
+  if (!hasStorage()) {
     return false;
   }
   // D-0057: conserva la mitad más reciente y reescribe el archivo.
   std::deque<String> lines;
-  File f = SD.open(path_, "r");
+  File f;
+  if (backend_ == Backend::SD) {
+    f = SD.open(path_, "r");
+  } else {
+    f = LittleFS.open(path_, "r");
+  }
   if (f) {
     while (f.available()) {
       String line = f.readStringUntil('\n');
@@ -77,8 +112,12 @@ bool HistoryStore::rotate() {
   }
   const size_t skip = lines.size() - keep;
 
-  File w = SD.open(path_, "w");  // trunca
-  if (!w) {
+  if (backend_ == Backend::SD) {
+    f = SD.open(path_, "w");
+  } else {
+    f = LittleFS.open(path_, "w");
+  }
+  if (!f) {
     return false;
   }
   size_t idx = 0;
@@ -86,17 +125,18 @@ bool HistoryStore::rotate() {
     if (idx++ < skip) {
       continue;
     }
-    w.println(line);
+    f.println(line);
   }
-  w.close();
+  f.close();
 
   count_ = keep;
   return true;
 }
 
 bool HistoryStore::append(const Measurement& m) {
-  if (!sdEnabled_) {
-    return false;  // sin SD → no se guarda histórico (ahorrar memoria)
+  // Verificar si hay almacenamiento disponible
+  if (!hasStorage()) {
+    return false;  // sin almacenamiento → no se guarda histórico
   }
   if (count_ >= maxEntries_) {
     if (!rotate()) {
@@ -117,7 +157,13 @@ bool HistoryStore::append(const Measurement& m) {
   String line;
   serializeJson(doc, line);
 
-  File f = SD.open(path_, "a");
+  File f;
+  if (backend_ == Backend::SD) {
+    f = SD.open(path_, "a");
+  } else {
+    f = LittleFS.open(path_, "a");
+  }
+  
   if (!f) {
     return false;
   }
@@ -129,12 +175,17 @@ bool HistoryStore::append(const Measurement& m) {
 }
 
 bool HistoryStore::prune(uint32_t nowEpoch) {
-  if (!sdEnabled_ || retentionSeconds_ == 0) {
+  if (!hasStorage() || retentionSeconds_ == 0) {
     return true;
   }
   const uint32_t cutoff = nowEpoch - retentionSeconds_;
   std::deque<String> keep;
-  File f = SD.open(path_, "r");
+  File f;
+  if (backend_ == Backend::SD) {
+    f = SD.open(path_, "r");
+  } else {
+    f = LittleFS.open(path_, "r");
+  }
   if (f) {
     while (f.available()) {
       String line = f.readStringUntil('\n');
@@ -150,25 +201,34 @@ bool HistoryStore::prune(uint32_t nowEpoch) {
     f.close();
   }
 
-  File w = SD.open(path_, "w");  // trunca
-  if (!w) {
+  if (backend_ == Backend::SD) {
+    f = SD.open(path_, "w");
+  } else {
+    f = LittleFS.open(path_, "w");
+  }
+  if (!f) {
     return false;
   }
   for (const String& line : keep) {
-    w.println(line);
+    f.println(line);
   }
-  w.close();
+  f.close();
   count_ = keep.size();
   return true;
 }
 
 bool HistoryStore::readRecent(std::deque<Measurement>& out, size_t maxCount) {
   out.clear();
-  if (!sdEnabled_) {
-    return false;  // sin SD → sin histórico
+  if (!hasStorage()) {
+    return false;  // sin almacenamiento → sin histórico
   }
 
-  File f = SD.open(path_, "r");
+  File f;
+  if (backend_ == Backend::SD) {
+    f = SD.open(path_, "r");
+  } else {
+    f = LittleFS.open(path_, "r");
+  }
   if (!f) {
     return false;
   }
@@ -192,7 +252,7 @@ bool HistoryStore::readRecent(std::deque<Measurement>& out, size_t maxCount) {
 }
 
 bool HistoryStore::aggregate(uint32_t bucketSeconds, uint32_t cutoffEpoch) {
-  if (!sdEnabled_ || bucketSeconds == 0) {
+  if (!hasStorage() || bucketSeconds == 0) {
     return false;
   }
 
@@ -204,7 +264,12 @@ bool HistoryStore::aggregate(uint32_t bucketSeconds, uint32_t cutoffEpoch) {
   std::map<String, Agg> buckets;
   std::deque<String> keep;
 
-  File f = SD.open(path_, "r");
+  File f;
+  if (backend_ == Backend::SD) {
+    f = SD.open(path_, "r");
+  } else {
+    f = LittleFS.open(path_, "r");
+  }
   if (f) {
     while (f.available()) {
       String line = f.readStringUntil('\n');
@@ -231,14 +296,18 @@ bool HistoryStore::aggregate(uint32_t bucketSeconds, uint32_t cutoffEpoch) {
   }
 
   // Reescribe el raw solo con lo reciente (reduce almacenamiento).
-  File w = SD.open(path_, "w");
-  if (!w) {
+  if (backend_ == Backend::SD) {
+    f = SD.open(path_, "w");
+  } else {
+    f = LittleFS.open(path_, "w");
+  }
+  if (!f) {
     return false;
   }
   for (const String& line : keep) {
-    w.println(line);
+    f.println(line);
   }
-  w.close();
+  f.close();
   count_ = keep.size();
 
   if (buckets.empty()) {
@@ -246,8 +315,12 @@ bool HistoryStore::aggregate(uint32_t bucketSeconds, uint32_t cutoffEpoch) {
   }
 
   // Appends los promedios al archivo de agregados (baja resolución).
-  File a = SD.open(aggPath_, "a");
-  if (!a) {
+  if (backend_ == Backend::SD) {
+    f = SD.open(aggPath_, "a");
+  } else {
+    f = LittleFS.open(aggPath_, "a");
+  }
+  if (!f) {
     return false;
   }
   for (const auto& kv : buckets) {
@@ -266,19 +339,24 @@ bool HistoryStore::aggregate(uint32_t bucketSeconds, uint32_t cutoffEpoch) {
     doc["seq"] = 0;
     String line;
     serializeJson(doc, line);
-    a.println(line);
+    f.println(line);
   }
-  a.close();
+  f.close();
   return true;
 }
 
 bool HistoryStore::readAggregated(std::deque<Measurement>& out, size_t maxCount) {
   out.clear();
-  if (!sdEnabled_) {
+  if (!hasStorage()) {
     return false;
   }
 
-  File f = SD.open(aggPath_, "r");
+  File f;
+  if (backend_ == Backend::SD) {
+    f = SD.open(aggPath_, "r");
+  } else {
+    f = LittleFS.open(aggPath_, "r");
+  }
   if (!f) {
     return false;
   }

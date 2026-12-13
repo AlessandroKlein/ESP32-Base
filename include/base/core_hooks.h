@@ -7,6 +7,7 @@
 #include "core/alarms/RuleEngine.hpp"
 #include "core/sensors/Sensor.hpp"
 #include "core/sensors/SensorManager.hpp"
+#include "core/prediction/IForecast.hpp"
 
 // =============================================================================
 // ESP32-Base — Hooks de dominio
@@ -36,6 +37,7 @@ struct CoreHooks {
   // ---- Pronóstico (acoplamiento #5) ----
   void (*forecastAddSample)(const char* measurement, uint32_t timestamp,
                             float value) = nullptr;
+  base::IForecast* (*getForecast)() = nullptr;  // Dominio provee instancia
 
   // ---- Arranque de dominio (I²C, escaneo, etc.) ----
   void (*domainInit)() = nullptr;
@@ -49,6 +51,7 @@ struct CoreHooks {
                           int& status) = nullptr;  // /api/v1/wind/north
   String (*windResistorsJson)(SemaCore& core, const String& body,
                               int& status) = nullptr;  // /api/v1/wind/resistors
+  void (*periodicHourly)() = nullptr;  // Called hourly from SemaCore
 };
 
 inline CoreHooks& coreHooks() {

@@ -1,14 +1,7 @@
 #pragma once
 
 #include "base/board_config.h"
-#include "base/core_hooks.h"
-
-#include "core/CapabilityManager.hpp"
-#include "core/ConfigManager.hpp"
-#include "core/alarms/RuleEngine.hpp"
-#include "core/events/EventLog.hpp"
-#include "core/EventBus.hpp"
-#include "core/GpioManager.hpp"
+#include <vector>
 #include "core/ShiftRegisterManager.hpp"
 #if SEMA_USE_MCP23S17
 #include "core/Mcp23s17Manager.hpp"
@@ -24,6 +17,9 @@
 #endif
 #if SEMA_USE_SC18IS602B
 #include "core/Sc18is602bManager.hpp"
+#endif
+#if SEMA_USE_MAX14830
+#include "core/Max14830Manager.hpp"
 #endif
 #if SEMA_USE_TCA9548A
 #include "core/Tca9548aManager.hpp"
@@ -68,6 +64,11 @@
 #include "core/publishers/PublisherManager.hpp"
 #include "core/storage/HistoryStore.hpp"
 #include "core/storage/NvsStore.hpp"
+#include "core/EventBus.hpp"
+#include "core/CapabilityManager.hpp"
+#include "core/alarms/RuleEngine.hpp"
+#include "core/events/EventLog.hpp"
+#include "core/GpioManager.hpp"
 #if SEMA_USE_WEB
 #include "core/web/HttpServer.hpp"
 #endif
@@ -112,6 +113,9 @@ public:
 #endif
 #if SEMA_USE_SC18IS602B
   void applySc18is602b();
+#endif
+#if SEMA_USE_MAX14830
+  void applyMax14830();
 #endif
 #if SEMA_USE_TCA9548A
   void applyTca9548a();
@@ -177,6 +181,10 @@ public:
 #if SEMA_USE_SC18IS602B
   Sc18is602bManager& sc18is602b() { return sc18is602b_; }
 #endif
+  NvsStore& storage() { return store_; }
+#if SEMA_USE_MAX14830
+  Max14830Manager& max14830() { return max14830_; }
+#endif
 #if SEMA_USE_TCA9548A
   Tca9548aManager& tca9548a() { return tca9548a_; }
 #endif
@@ -239,6 +247,9 @@ private:
 #endif
 #if SEMA_USE_SC18IS602B
   Sc18is602bManager sc18is602b_;
+#endif
+#if SEMA_USE_MAX14830
+  Max14830Manager max14830_;
 #endif
 #if SEMA_USE_TCA9548A
   Tca9548aManager tca9548a_;

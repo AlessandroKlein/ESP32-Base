@@ -48,6 +48,7 @@ struct SystemConfig {
   String logLevel;
   String units = "metric";          // "metric" | "imperial"
   String lang = "es";               // "es" | "en" (idioma de la web)
+  String updateChannel = "stable";  // "stable" | "beta" | "alpha"
   WeatherConfig weather;            // configuración específica de dominio
 };
 
@@ -58,12 +59,35 @@ struct StorageConfig {
   uint8_t sdCsPin = 4;      // chip-select de la microSD (SEMA_PIN_SD_CS)
 };
 
+// Roles RBAC para control de acceso a APIs
+enum class ApiRole : uint8_t {
+  None = 0,
+  Viewer = 1,      // solo lectura: GET /api/v1/*
+  Operator = 2,    // lectura + POST/PUT de configuración no crítica
+  Admin = 3,       // acceso completo incluyendo OTA, restart, security
+  CentralServer = 4 // rol especial para Servidor Central
+};
+
+inline const char* apiRoleName(ApiRole r) {
+  switch (r) {
+    case ApiRole::Viewer: return "viewer";
+    case ApiRole::Operator: return "operator";
+    case ApiRole::Admin: return "admin";
+    case ApiRole::CentralServer: return "central_server";
+    default: return "none";
+  }
+}
+
 struct SecurityConfig {
   String apiKey;     // clave de la web local (D-0048); vacía = sin autenticación
   String serverKey;  // clave del Servidor Central → SEMA (config de riesgo, vía API)
   String username;   // usuario del login web (vacío = "admin")
   String password;   // contraseña del login web (vacío = sin login)
   String extraKeys;  // JSON: {"nombre":"clave", ...} — claves API adicionales (revocables)
+  String roles;      // JSON: {"clave":"role", ...} — roles para claves API (viewer/operator/admin/central_server)
+  // OTA signing (D-0046): verificación de firma del firmware
+  String otaPubKey;      // clave pública PEM para verificación de firma ECDSA/P-256
+  String otaSignAlgo;    // algoritmo: "ecdsa_p256" | "rsa_pss"
 };
 
 struct EnergyConfig {
@@ -118,6 +142,11 @@ struct SensorSpec {
   String unit;       // unidad (p. ej. "V")
   float scale = 1.0f;
   float offset = 0.0f;
+  // Filtros y configuración de señal
+  uint32_t debounceUs = 1000;  // debounce para PCNT (pulsos lluvia/viento) en microsegundos
+  uint8_t samples = 16;        // número de muestras para promedio ADC
+  // Configuración de filtro por tipo de sensor (JSON opcional)
+  String filterConfig;         // JSON: {"type":"moving_average","window":5} etc.
 };
 
 // Especificación de un pin GPIO standalone (entradas/salidas digitales).
@@ -354,12 +383,16 @@ public:
   bool valid() const { return valid_; }
   bool toJson(String& out) const { return serialize(out); }
   bool applyJson(const String& json);  // parsea y aplica transaccionalmente
+  bool applyJson(const String& json, String* errorOut);  // con mensaje de error
+  bool migrate();  // migra config de schema anterior al actual
 
 private:
+  bool validate(const Config& c, String* errorOut) const;
   bool validate(const Config& c) const;
   bool serialize(String& out) const;
   bool parseInto(const String& in, Config& c);
   bool deserialize(const String& in);
+  bool migrateConfig(Config& c, uint32_t fromSchema, uint32_t toSchema);
 
   KeyValueStore& store_;
   Config config_;

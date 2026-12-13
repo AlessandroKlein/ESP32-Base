@@ -29,6 +29,9 @@ public:
 
   const char* status() const;                    // "HEALTHY" | "DEGRADED" | "ERROR"
   uint32_t uptimeSeconds() const;
+  
+  // Reset health counters (for API endpoint)
+  void reset();
 
 private:
   struct TaskWatch {

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "core/Measurement.hpp"
+#include "core/ConfigManager.hpp"
 
 // =============================================================================
 // SEMA — Servidor HTTP local (REST /api/v1)
@@ -35,6 +36,9 @@ private:
   void onEventsPage();
   void onStatus();
   void onHealth();
+  void onHealthReset();
+  void onHealthReeval();
+  void onMdns();
   void onSystem();
   void onConfig();
   void onConfigPut();
@@ -53,6 +57,12 @@ private:
   void onRestart();
   void onOta();
   void onOtaUpload();
+  void onOtaRollback();           // rollback manual a partición anterior
+  void onOtaCheck();              // comprobar actualización desde GitHub
+  void onOtaDownload();           // descargar firmware desde GitHub (con Range)
+  void onOtaStatus();             // estado de particiones OTA
+  void onOtaMtlsConfig();         // configurar mTLS para OTA (GET/POST)
+  void onOtaGetBinary();          // descargar binary compilado directamente
   void onCapabilities();
   void onNetwork();
   void onEnergy();
@@ -123,9 +133,16 @@ private:
   void onNotFound();
 
   bool authorized();
+  bool authorized(ApiRole requiredRole);  // autorización con rol RBAC
   bool sessionAuthorized();
   bool webAuthed();  // acceso web: sin login configurado, o sesión, o API key
   bool pinsLocked() const;  // pines no editables: variante PCB o no estamos en AP
+
+  // mTLS para OTA y comunicaciones seguras
+  void setOtaClientCert(const String& cert, const String& key);  // certificado y clave cliente (PEM)
+  void setOtaCaCert(const String& caCert);                        // CA para validar servidor
+  void setOtaVerifyServer(bool verify);                           // true = validar cert servidor
+  bool isOtaMtlsEnabled() const { return otaMtlsEnabled_; }
 
   ::WebServer server_;
   ::WebSocketsServer ws_{81};
@@ -137,6 +154,16 @@ private:
   uint32_t failedLogins_ = 0;
   uint32_t lockoutUntilMs_ = 0;
   uint32_t sessionStartMs_ = 0;  // 0 = sin sesión activa
+  
+  // mTLS config
+  String otaClientCert_;
+  String otaClientKey_;
+  String otaCaCert_;
+  bool otaVerifyServer_ = false;
+  bool otaMtlsEnabled_ = false;
+  
+  // Helper para crear WiFiClientSecure con configuración mTLS
+  WiFiClientSecure createOtaClient() const;
 };
 
 }  // namespace base

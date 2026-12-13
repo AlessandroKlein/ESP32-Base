@@ -1,0 +1,48 @@
+# =============================================================================
+# ESP32-Base — .aiignore (para herramientas de IA)
+# =============================================================================
+
+# Build artifacts
+.pio/
+build/
+*.bin
+*.elf
+*.map
+firmware.bin
+firmware_manifest.json
+
+# PlatformIO
+.pioenvs/
+.piolibdeps/
+
+# Secrets (CRÍTICO: NUNCA exponer a IA)
+include/secrets.h
+.env
+.env.local
+*.pem
+*.key
+*.crt
+*.p12
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Documentation build
+site/
+docs/site/
