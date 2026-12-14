@@ -7,7 +7,7 @@
 #include "core/storage/Storage.hpp"
 
 // =============================================================================
-// SEMA — ConfigManager (configuración transaccional, schema=1)
+// ESP32-Base — ConfigManager (configuración transaccional, schema=1)
 // =============================================================================
 // D-0042 / D-0023 / D-0024. Configuración jerárquica versionada, persistida en
 // NVS a través del Storage API. Aplica con validación previa y rollback.
@@ -56,7 +56,7 @@ struct StorageConfig {
   String backend;   // "littlefs" | "flash" | "sd"
   uint32_t retentionDays;
   bool sdEnabled = false;   // microSD (SPI): guarda el histórico para las gráficas
-  uint8_t sdCsPin = 4;      // chip-select de la microSD (SEMA_PIN_SD_CS)
+  uint8_t sdCsPin = 4;      // chip-select de la microSD (BASE_PIN_SD_CS)
 };
 
 // Roles RBAC para control de acceso a APIs
@@ -80,7 +80,7 @@ inline const char* apiRoleName(ApiRole r) {
 
 struct SecurityConfig {
   String apiKey;     // clave de la web local (D-0048); vacía = sin autenticación
-  String serverKey;  // clave del Servidor Central → SEMA (config de riesgo, vía API)
+  String serverKey;  // Central Server key (high-risk config, via API)
   String username;   // usuario del login web (vacío = "admin")
   String password;   // contraseña del login web (vacío = sin login)
   String extraKeys;  // JSON: {"nombre":"clave", ...} — claves API adicionales (revocables)
@@ -220,7 +220,7 @@ struct Ads1115Config {
 };
 
 // Transceiver RS485 (Modbus RTU). Todos son half-duplex con DE/RE activo-alto
-// (control idéntico vía SEMA_PIN_MODBUS_DERE). La diferencia real entre modelos
+// (control idéntico vía BASE_PIN_MODBUS_DERE). La diferencia real entre modelos
 // es el aislamiento galvánico: TD501D485H y ADM2483BRWZ aíslan; MAX3485ED y
 // SN65HVD75DR no aíslan. La selección es informativa/configurable.
 enum class ModbusTransceiver : uint8_t {

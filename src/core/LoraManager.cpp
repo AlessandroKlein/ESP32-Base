@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_LORA
+#if BASE_USE_LORA
 #include <RadioLib.h>
 
 namespace base {
@@ -58,4 +58,4 @@ uint8_t LoraManager::receive(uint8_t* data, uint8_t maxLen) {
 }
 
 }  // namespace base
-#endif  // SEMA_USE_LORA
+#endif  // BASE_USE_LORA

@@ -7,7 +7,7 @@
 #include "core/alarms/Rule.hpp"
 
 // =============================================================================
-// SEMA — Motor de reglas y alarmas
+// ESP32-Base — Motor de reglas y alarmas
 // =============================================================================
 // D-0059. Evalúa reglas sobre las mediciones y publica eventos `Alarm` en el
 // Event Bus (D-0045). La combinación lógica y acciones (webhook, registro, …)

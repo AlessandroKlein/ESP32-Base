@@ -6,7 +6,7 @@
 #include "core/Time.hpp"
 
 // =============================================================================
-// SEMA — Interfaz de un driver de sensor
+// ESP32-Base — Interfaz de un driver de sensor
 // =============================================================================
 // D-0002 / D-0043 / README §7. El driver produce mediciones canónicas (D-0044);
 // la aplicación trabaja con magnitudes, nunca con el modelo físico directamente.

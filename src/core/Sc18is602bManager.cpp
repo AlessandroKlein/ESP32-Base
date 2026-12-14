@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_SC18IS602B
+#if BASE_USE_SC18IS602B
 #include <Arduino.h>
 #include <Wire.h>
 #include <SC18IS602B.h>
@@ -50,4 +50,4 @@ bool Sc18is602bManager::spiTransfer(uint8_t slaveNum, const uint8_t* tx, size_t 
 }
 
 }  // namespace base
-#endif  // SEMA_USE_SC18IS602B
+#endif  // BASE_USE_SC18IS602B

@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_MAX14830
+#if BASE_USE_MAX14830
 #include <Arduino.h>
 #include <SPI.h>
 
@@ -17,7 +17,7 @@ void Max14830Manager::apply(const Config& cfg) {
   }
   
   // Inicializar SPI si no lo está
-  SPI.begin(SEMA_SPI_SCK, SEMA_SPI_MISO, SEMA_SPI_MOSI);
+  SPI.begin(BASE_SPI_SCK, BASE_SPI_MISO, BASE_SPI_MOSI);
   
   // Configurar CS pin
   pinMode(cfg_.csPin, OUTPUT);
@@ -186,4 +186,4 @@ int Max14830Manager::read(uint8_t port) {
 }
 
 }  // namespace base
-#endif  // SEMA_USE_MAX14830
+#endif  // BASE_USE_MAX14830

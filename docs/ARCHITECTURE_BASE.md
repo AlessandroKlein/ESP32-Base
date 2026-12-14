@@ -1,7 +1,7 @@
 # ARCHITECTURE BASE — Arquitectura Técnica ESP32-Base
 
 > **Versión:** 1.0 | **Fecha:** 2026-12-12 | **Estado:** Base para proyectos derivados
-> **Origen:** SEMA `docs/ARCHITECTURE.md`
+> **Origen:** ESP32-Base `docs/ARCHITECTURE.md`
 
 ---
 
@@ -9,7 +9,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    PROYECTO DERIVADO (SEMA, Invernadero)    │
+│                    PROYECTO DERIVADO (custom project)    │
 │  Domain: Sensores específicos, Derivadas, Pronóstico, UI    │
 ├─────────────────────────────────────────────────────────────┤
 │                         ESP32-Base (lib_deps)               │
@@ -93,7 +93,7 @@ ModuleRegistry::instance().registerModule(std::make_unique<PublishersModule>());
 
 ## 4. Configuración: `ConfigManager`
 
-- **Schema versionado** (`SEMA_CONFIG_SCHEMA_VERSION`)
+- **Schema versionado** (`BASE_CONFIG_SCHEMA_VERSION`)
 - **Transaccional:** validación previa + rollback automático
 - **Persistencia:** NVS (claves pequeñas) + LittleFS (`/config.json` > 4 KB)
 - **Hot reload:** cambios aplicados sin reiniciar (salvo pines/red)
@@ -105,9 +105,9 @@ ModuleRegistry::instance().registerModule(std::make_unique<PublishersModule>());
 
 | Módulo | Protocolo | Flags |
 |--------|-----------|-------|
-| `WiFiManager` | WiFi STA/AP, reconexión backoff, mDNS | `SEMA_USE_WIFI` |
-| `EthernetManager` | LAN8720A (RMII) / W5500 (SPI) | `SEMA_USE_ETHERNET` + `SEMA_ETH_PHY_*` |
-| `MqttPublisher` | MQTT 3.1/5, TLS, QoS 1 | `SEMA_USE_MQTT` |
+| `WiFiManager` | WiFi STA/AP, reconexión backoff, mDNS | `BASE_USE_WIFI` |
+| `EthernetManager` | LAN8720A (RMII) / W5500 (SPI) | `BASE_USE_ETHERNET` + `BASE_ETH_PHY_*` |
+| `MqttPublisher` | MQTT 3.1/5, TLS, QoS 1 | `BASE_USE_MQTT` |
 
 ---
 
@@ -169,12 +169,12 @@ SensorManager → Measurement[] → PublisherManager → Cola Store&Forward (500
 
 | Bus | Manager | Transceiver | Flag |
 |-----|---------|-------------|------|
-| CAN (TWAI) | `CanManager` | — | `SEMA_USE_CAN` |
-| Modbus RTU | `ModbusManager` | TD501D485H / SN65HVD75DR | `SEMA_USE_MODBUS` |
-| Modbus TCP | `ModbusTcpManager` | — | `SEMA_USE_MODBUS_TCP` |
-| LoRa | `LoraManager` (RadioLib) | SX126x/SX127x | `SEMA_USE_LORA` |
-| Zigbee | `ZigbeeManager` | EFR32 / CC2652 | `SEMA_USE_ZIGBEE` |
-| BACnet/IP | `BacnetManager` | — | `SEMA_USE_BACNET` |
+| CAN (TWAI) | `CanManager` | — | `BASE_USE_CAN` |
+| Modbus RTU | `ModbusManager` | TD501D485H / SN65HVD75DR | `BASE_USE_MODBUS` |
+| Modbus TCP | `ModbusTcpManager` | — | `BASE_USE_MODBUS_TCP` |
+| LoRa | `LoraManager` (RadioLib) | SX126x/SX127x | `BASE_USE_LORA` |
+| Zigbee | `ZigbeeManager` | EFR32 / CC2652 | `BASE_USE_ZIGBEE` |
+| BACnet/IP | `BacnetManager` | — | `BASE_USE_BACNET` |
 
 ---
 
@@ -183,7 +183,7 @@ SensorManager → Measurement[] → PublisherManager → Cola Store&Forward (500
 - **Maestro:** Web + Ethernet activos, coordina esclavos
 - **Esclavos (C3/S2/S3):** Web/Ethernet OFF, solo sensores + ESP-NOW
 - **Offload:** Esclavos publican → Maestro → Servidor Central
-- **Flag:** `SEMA_USE_MESH_ESPNOW`
+- **Flag:** `BASE_USE_MESH_ESPNOW`
 
 ---
 
@@ -216,10 +216,10 @@ base::coreHooks().sensorsJson = [](const SemaCore& core, bool imperial) {
 
 ## 13. Perfil de Hardware (`HwProfile.hpp` / `board_config.h`)
 
-- **Identidad board:** `SEMA_BOARD_ID` (ej: `esp32-wroom-4mb`, `esp32-s3-8mb`)
-- **Features:** Flags `SEMA_USE_*` (compilación condicional)
+- **Identidad board:** `BASE_BOARD_ID` (ej: `esp32-wroom-4mb`, `esp32-s3-8mb`)
+- **Features:** Flags `BASE_USE_*` (compilación condicional)
 - **Pines:** Centralizados, validación `#error` en tiempo de compilación
-- **Variantes:** `SEMA_PINS_FROM_FILE=1` (PCB fijo) vs `0` (configurable web)
+- **Variantes:** `BASE_PINS_FROM_FILE=1` (PCB fijo) vs `0` (configurable web)
 
 ---
 
@@ -227,8 +227,8 @@ base::coreHooks().sensorsJson = [](const SemaCore& core, bool imperial) {
 
 | Archivo | Qué define |
 |---------|------------|
-| `include/core/Version.hpp` | `SEMA_FW_VERSION` (fuente de verdad) |
-| `platformio.ini` | `-D SEMA_FW_VERSION="X.Y.Z"` inyectado al build |
+| `include/core/Version.hpp` | `BASE_FW_VERSION` (fuente de verdad) |
+| `platformio.ini` | `-D BASE_FW_VERSION="X.Y.Z"` inyectado al build |
 | `firmware_manifest.json` | SHA-256 + metadatos OTA |
 | `CHANGELOG.md` | Keep a Changelog |
 
@@ -245,10 +245,10 @@ lib_deps =
 
 ; build_flags del proyecto activan lo que necesita
 build_flags =
-    -D SEMA_USE_ETHERNET=1
-    -D SEMA_USE_SENSOR_BME280=1
-    -D SEMA_USE_SENSOR_DS18B20=1
-    -D SEMA_USE_MODBUS=1
+    -D BASE_USE_ETHERNET=1
+    -D BASE_USE_SENSOR_BME280=1
+    -D BASE_USE_SENSOR_DS18B20=1
+    -D BASE_USE_MODBUS=1
 ```
 
 ```cpp

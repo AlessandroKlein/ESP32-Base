@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 // =============================================================================
-// SEMA — Gestión de red Wi-Fi
+// ESP32-Base — Gestión de red Wi-Fi
 // =============================================================================
 // D-0041 / README §59-60. Conecta en modo STA (configuración) o levanta un
 // Access Point de emergencia cuando no hay red configurada.

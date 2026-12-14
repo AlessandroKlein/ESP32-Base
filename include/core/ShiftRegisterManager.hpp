@@ -5,7 +5,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Gestor de shift registers (74HC595 salida / 74HC165 entrada)
+// ESP32-Base — Gestor de shift registers (74HC595 salida / 74HC165 entrada)
 // =============================================================================
 // Expansión digital bit-banged de 8 bits por 3 pines (data, clock, latch).
 

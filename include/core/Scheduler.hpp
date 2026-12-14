@@ -5,7 +5,7 @@
 #include <vector>
 
 // =============================================================================
-// SEMA — Scheduler de tareas periódicas
+// ESP32-Base — Scheduler de tareas periódicas
 // =============================================================================
 // D-0018 / D-0052. Tareas periódicas basadas en capacidades/módulos habilitados.
 // Se conduce desde el loop principal; los intervalos son configurables.

@@ -1,7 +1,7 @@
 // =============================================================================
-// ESP32-Base — Interfaz Universal de Pronóstico
+// ESP32-Base — Universal Forecast Interface
 // =============================================================================
-// Implementación en dominio (SEMA, Invernadero, etc.)
+// Implementation in derived project (custom, etc.)
 // =============================================================================
 
 #pragma once

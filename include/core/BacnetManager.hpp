@@ -11,7 +11,7 @@
 struct sockaddr_in;
 
 // =============================================================================
-// SEMA — Servidor BACnet/IP (puente de protocolos, transporte-agnóstico)
+// ESP32-Base — Servidor BACnet/IP (puente de protocolos, transporte-agnóstico)
 // =============================================================================
 // Expone un objeto Device + objetos Analog Input (magnitudes de sensores) +
 // Binary Input (estados digitales) sobre BACnet/IP (UDP 47808/BAC0). No se ata
@@ -21,16 +21,16 @@ struct sockaddr_in;
 //
 // Implementación: servidor BACnet/IP MÍNIMO autocontenido (Who-Is→I-Am y
 // ReadProperty→ComplexAck). El stack de referencia `vitaly.ruhl/ESP32 BACnet
-// Stack` (GPL v2) es CLIENT-ONLY — su `BacnetServer::begin()` es un stub sin
-// socket ni responder — así que aquí se codifica el wire format BACnet/IP a
-// mano (constantes y layout verificados contra su `src/portable/BacnetProtocol.cpp`).
-// No se registra la librería en library.json: para un servidor sería peso muerto.
+// Stack` (GPL v2) is CLIENT-ONLY — its `BacnetServer::begin()` is a stub without
+// socket or responder — so the BACnet/IP wire format is hand-coded here
+// (constants and layout verified against its `src/portable/BacnetProtocol.cpp`).
+// The library is not registered in library.json: for a server it would be dead weight.
 //
-// Licencia: este manager es código propio; el formato BACnet no impone licencia.
-// Si más adelante se adopta el stack GPL v2 completo (servidor COV, alarmas,
-// BBMD), re-evaluar el cumplimiento GPL de SEMA.
+// License: this manager is own code; the BACnet format imposes no license.
+// If the full GPL v2 stack is adopted later (COV server, alarms,
+// BBMD), re-evaluate GPL compliance for ESP32-Base.
 //
-// Coste (medido al compilar): ~2.5 KB RAM (tablas de puntos) + ~4 KB flash.
+// Cost (measured at compile): ~2.5 KB RAM (point tables) + ~4 KB flash.
 
 namespace base {
 
@@ -51,8 +51,8 @@ public:
   void setBinaryCount(uint16_t n);
   void setBinaryInput(uint16_t idx, const char* name, bool on);
 
-  // Convierte una unidad SEMA ("degC","percent","hPa",…) al código BACnet de
-  // Engineering Units (62=°C, 98=%, 29=%RH, 57=hPa, 95=No Units, …).
+  // Converts a unit string ("degC","percent","hPa",…) to the BACnet
+  // Engineering Units code (62=°C, 98=%, 29=%RH, 57=hPa, 95=No Units, …).
   static uint16_t engineeringUnits(const char* unit, const char* name);
 
   bool ready() const { return ready_; }

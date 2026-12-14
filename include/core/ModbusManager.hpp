@@ -6,7 +6,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Maestro Modbus RTU sobre RS485
+// ESP32-Base — Maestro Modbus RTU sobre RS485
 // =============================================================================
 // Lee registros holding de un esclavo (transceiver RS485, control DE/RE opcional).
 

@@ -3,7 +3,7 @@
 #include <cstdint>
 
 // =============================================================================
-// SEMA — Watchdog jerárquico (D-0019) + RTC Watchdog (RWDT)
+// ESP32-Base — Watchdog jerárquico (D-0019) + RTC Watchdog (RWDT)
 // =============================================================================
 // Task watchdog del ESP32 (TWDT) para el bucle principal: reinicia el SoC si el loop
 // se bloquea más del timeout configurado.

@@ -7,7 +7,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — MeshManager (capa de malla ESP-NOW, maestro/esclavo)
+// ESP32-Base — MeshManager (capa de malla ESP-NOW, maestro/esclavo)
 // =============================================================================
 // Comunicación de corto alcance entre nodos ESP32 sobre ESP-NOW (radio WiFi sin
 // IP). No depende de Ethernet ni de la pila TCP/IP: ESP-NOW transmite frames

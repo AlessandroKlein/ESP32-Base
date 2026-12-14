@@ -6,7 +6,7 @@
 #include <Arduino.h>
 
 // =============================================================================
-// SEMA — Gestión de energía extendida
+// ESP32-Base — Gestión de energía extendida
 // =============================================================================
 // D-0021 / D-0054. Perfiles energéticos, deep sleep, ULP coprocessor,
 // control WiFi/BT, wake sources múltiples, medición de energía.

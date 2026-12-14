@@ -16,8 +16,8 @@
 #define WIFI_PASS       "TU_PASSWORD_AQUI"
 
 // --- API Keys ---
-#define SEMA_API_KEY    "cambia-esta-clave-api-larga-y-segura"
-#define SEMA_SERVER_KEY "cambia-esta-clave-servidor-larga-y-segura"
+#define BASE_API_KEY    "cambia-esta-clave-api-larga-y-segura"
+#define BASE_SERVER_KEY "cambia-esta-clave-servidor-larga-y-segura"
 
 // --- OTA Firmware Signing (ECDSA/P-256) ---
 // Clave pública PEM (formato X.509 SubjectPublicKeyInfo, base64)
@@ -34,7 +34,7 @@
 #define MQTT_PORT       8883
 #define MQTT_USER       "usuario"
 #define MQTT_PASS       "password"
-#define MQTT_CLIENT_ID  "sema-device-001"
+#define MQTT_CLIENT_ID  "base-device-001"
 #define MQTT_CA_CERT    ""  // Certificado CA en PEM (opcional, para TLS)
 
 // --- Webhook / Servidor Central (opcional) ---

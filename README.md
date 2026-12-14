@@ -4,10 +4,9 @@ Librería base reutilizable para firmware **ESP32** (PlatformIO + framework Ardu
 
 Separa la infraestructura genérica (runtime, configuración, red, web local,
 almacenamiento, alarmas, publicadores) de todo lo específico de cada proyecto
-(sensores, lógica de dominio). Es la base extraída de
-[SEMA](https://github.com/AlessandroKlein/SEMA) (estación meteorológica), pensada
-para que cualquier proyecto nuevo haga `git clone → nuevo proyecto` y la consuma
-como dependencia **siempre actualizada**.
+(sensores, lógica de dominio). Es la base extraída de un proyecto de estación
+meteorológica, pensada para que cualquier proyecto nuevo haga `git clone → nuevo
+proyecto` y la consuma como dependencia **siempre actualizada**.
 
 ## Qué incluye
 
@@ -53,7 +52,7 @@ sus hooks en `base::coreHooks()` (ver `include/base/core_hooks.h`):
 
 ### Perfil de hardware
 
-La base no define la placa. El proyecto provee `hw/HwProfile.hpp` (macros `SEMA_*`
+La base no define la placa. El proyecto provee `hw/HwProfile.hpp` (macros `BASE_*`
 de pines/features) y `core/Version.hpp`. `include/base/board_config.h` los
 descubre vía `__has_include` y cae a defaults neutros si no existen.
 

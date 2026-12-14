@@ -3,11 +3,11 @@
 #include <cstdint>
 
 // =============================================================================
-// SEMA — Abstracción de tarea (semilla del Runtime Manager)
+// ESP32-Base — Task Abstraction (Runtime Manager seed)
 // =============================================================================
-// D-0012 / D-0039 / D-0052 / D-0053. Oculta FreeRTOS detrás de una interfaz
-// propia para no acoplar SEMA a su API. La afinidad queda en AUTO por defecto
-// (xTaskCreate, tskNO_AFFINITY); el pinning solo se usará con justificación.
+// D-0012 / D-0039 / D-0052 / D-0053. Hides FreeRTOS behind an interface
+// to avoid coupling to its API. Affinity defaults to AUTO (xTaskCreate, tskNO_AFFINITY);
+// pinning only used with justification.
 
 namespace base {
 

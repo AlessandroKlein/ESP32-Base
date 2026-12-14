@@ -6,7 +6,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Gestor de GPIO standalone (entradas/salidas digitales)
+// ESP32-Base — Gestor de GPIO standalone (entradas/salidas digitales)
 // =============================================================================
 // Configura y controla pines GPIO independientes de los sensores (relés,
 // interruptores, leds, etc.), definidos desde la configuración.

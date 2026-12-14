@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_ADS1115
+#if BASE_USE_ADS1115
 #include <Arduino.h>
 #include <Wire.h>
 #include <ADS1X15.h>
@@ -42,4 +42,4 @@ float Ads1115Manager::voltage(uint8_t channel, float vref, float gain) {
 }
 
 }  // namespace base
-#endif  // SEMA_USE_ADS1115
+#endif  // BASE_USE_ADS1115

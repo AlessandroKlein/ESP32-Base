@@ -7,7 +7,7 @@
 #include "core/Measurement.hpp"
 
 // =============================================================================
-// SEMA — Almacén de histórico (backend LittleFS)
+// ESP32-Base — Almacén de histórico (backend LittleFS)
 // =============================================================================
 // D-0046 / D-0057. Registro JSONL de mediciones sobre LittleFS. La retención por
 // niveles (alta resolución + agregados) se añadirá en una iteración posterior.

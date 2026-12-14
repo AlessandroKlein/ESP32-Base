@@ -1,7 +1,7 @@
 # DESIGN SYSTEM BASE — Sistema Visual ESP32-Base
 
 > **Versión:** 1.0 | **Fecha:** 2026-12-12 | **Estado:** Base para proyectos derivados
-> **Origen:** SEMA `docs/DESIGN_SYSTEM.md`
+> **Origen:** ESP32-Base `docs/DESIGN_SYSTEM.md`
 
 ---
 
@@ -201,7 +201,7 @@ static const char kIndexHtml[] PROGMEM = R"html(...)html";
 # Copiar a tu proyecto
 cp ESP32-Base/docs/DESIGN_SYSTEM_BASE.md docs/DESIGN_SYSTEM.md
 # Adaptar colores de acento si cambia la marca
-# --acc: #06b6d4 (teal SEMA) → tu color de marca
+# --acc: #06b6d4 (teal Base) → tu color de marca
 ```
 
 ---

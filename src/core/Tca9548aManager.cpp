@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_TCA9548A
+#if BASE_USE_TCA9548A
 #include <Arduino.h>
 #include <Wire.h>
 #include <TCA9548.h>
@@ -36,4 +36,4 @@ void Tca9548aManager::selectChannel(uint8_t channel) {
 }
 
 }  // namespace base
-#endif  // SEMA_USE_TCA9548A
+#endif  // BASE_USE_TCA9548A

@@ -53,7 +53,7 @@ void WiFiManager::begin(const String& mode, const String& ssid,
 
 void WiFiManager::startAp(const String& hostname) {
   staMode_ = false;
-  const String ap = hostname.length() > 0 ? hostname : "SEMA";
+  const String ap = hostname.length() > 0 ? hostname : "ESP32-Base";
   WiFi.mode(WIFI_AP);
   WiFi.softAP(ap.c_str());
 }

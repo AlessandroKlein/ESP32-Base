@@ -10,6 +10,15 @@ build/
 *.map
 firmware.bin
 firmware_manifest.json
+platformio.ini
+.cursorignore
+.aiignore
+examples/
+firmware_manifest.json
+minify_dashboard.py
+mkdocs.yml
+
+REGLAS-MAESTRO-DESARROLLO.md
 
 # PlatformIO
 .pioenvs/

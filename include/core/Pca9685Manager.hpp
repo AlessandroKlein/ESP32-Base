@@ -5,7 +5,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Gestor del PCA9685 (expansor PWM por I²C, 16 canales)
+// ESP32-Base — Gestor del PCA9685 (expansor PWM por I²C, 16 canales)
 // =============================================================================
 // Para válvulas, dimmers o servos. Una sola frecuencia PWM compartida por los
 // 16 canales; cada canal es un duty de 12 bits (0..4095).

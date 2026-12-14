@@ -4,7 +4,7 @@
 #include <cstdint>
 
 // =============================================================================
-// SEMA — Storage API (abstracción del Core)
+// ESP32-Base — Storage API (abstracción del Core)
 // =============================================================================
 // D-0003 / D-0046. El Core conoce el concepto de almacenamiento sin depender de
 // un medio concreto: NVS, Flash partition, LittleFS, SD o externo son backends.

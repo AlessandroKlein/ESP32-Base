@@ -3,7 +3,7 @@
 #include <cstdint>
 
 // =============================================================================
-// SEMA — Contrato mínimo de un módulo
+// ESP32-Base — Contrato mínimo de un módulo
 // =============================================================================
 // Sigue el ciclo de vida del README.md §53 y el contrato del DESIGN-SYSTEM.md
 // §224. Cada módulo (obligatorio u opcional) implementa esta interfaz para

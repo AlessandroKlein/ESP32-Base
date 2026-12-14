@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_BACNET
+#if BASE_USE_BACNET
 #include <Arduino.h>
 #include <lwip/sockets.h>
 #include <string.h>
@@ -367,7 +367,7 @@ void BacnetManager::handleReadProperty(const uint8_t* p, uint16_t len,
     }
     case kPropObjectName: {
       if (hasArrayIndex) { ok = false; break; }
-      const char* nm = isDevice ? "SEMA"
+      const char* nm = isDevice ? "ESP32-Base"
                        : (objType == kObjAnalogInput ? analog_[slot].name
                                                      : binaryName_[slot]);
       putCharString(out, w, nm);
@@ -442,12 +442,12 @@ void BacnetManager::handleReadProperty(const uint8_t* p, uint16_t len,
     }
     case kPropVendorName: {
       if (!isDevice || hasArrayIndex) { ok = false; break; }
-      putCharString(out, w, "SEMA");
+      putCharString(out, w, "ESP32-Base");
       break;
     }
     case kPropModelName: {
       if (!isDevice || hasArrayIndex) { ok = false; break; }
-      putCharString(out, w, "SEMA Weather Station");
+      putCharString(out, w, "ESP32-Base Station");
       break;
     }
     case kPropFirmwareRevision: {
@@ -562,4 +562,4 @@ void BacnetManager::setBinaryInput(uint16_t idx, const char* name, bool on) {
 }
 
 }  // namespace base
-#endif  // SEMA_USE_BACNET
+#endif  // BASE_USE_BACNET

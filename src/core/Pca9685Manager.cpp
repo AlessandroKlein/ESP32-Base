@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_PCA9685
+#if BASE_USE_PCA9685
 #include <Arduino.h>
 #include <Wire.h>
 #include <Adafruit_PWMServoDriver.h>
@@ -39,4 +39,4 @@ void Pca9685Manager::setChannel(uint8_t channel, uint16_t value) {
 }
 
 }  // namespace base
-#endif  // SEMA_USE_PCA9685
+#endif  // BASE_USE_PCA9685

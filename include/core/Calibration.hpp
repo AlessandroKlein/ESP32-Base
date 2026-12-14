@@ -3,7 +3,7 @@
 #include "core/Measurement.hpp"
 
 // =============================================================================
-// SEMA — Calibración y validación de rango por canal
+// ESP32-Base — Calibración y validación de rango por canal
 // =============================================================================
 // D-0055 / README §43, §84. La calibración es independiente del driver y se
 // almacena junto al canal lógico: offset, gain, límites y (más adelante) filtro.

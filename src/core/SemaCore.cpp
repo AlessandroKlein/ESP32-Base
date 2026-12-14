@@ -93,12 +93,12 @@ void SemaCore::setup() {
   }
 
   Serial.println();
-  Serial.printf("SEMA v%s (hw %s, schema %d, protocol %d)\n",
-                SEMA_FW_VERSION,
-                SEMA_HW_VERSION,
-                SEMA_CONFIG_SCHEMA_VERSION,
-                SEMA_PROTOCOL_VERSION);
-  Serial.printf("Estación: %s (%s)\n",
+  Serial.printf("ESP32-Base v%s (hw %s, schema %d, protocol %d)\n",
+                BASE_FW_VERSION,
+                BASE_HW_VERSION,
+                BASE_CONFIG_SCHEMA_VERSION,
+                BASE_PROTOCOL_VERSION);
+  Serial.printf("Station: %s (%s)\n",
                 config_.get().station.name.c_str(),
                 config_.get().station.id.c_str());
   Serial.printf("Config válida: %s\n", config_.valid() ? "sí" : "no");
@@ -124,55 +124,55 @@ void SemaCore::setup() {
 
   applyCalibrations();
   gpio_.apply(config_.get().gpio);
-#if SEMA_USE_SHIFT
+#if BASE_USE_SHIFT
   shift_.apply(config_.get().shiftRegisters);
 #endif
-#if SEMA_USE_MCP23S17
+#if BASE_USE_MCP23S17
   mcp23s17_.apply(config_.get().mcp23s17);
 #endif
-#if SEMA_USE_PCA9685
+#if BASE_USE_PCA9685
   pca9685_.apply(config_.get().pca9685);
 #endif
-#if SEMA_USE_PCF8574
+#if BASE_USE_PCF8574
   pcf8574_.apply(config_.get().pcf8574);
 #endif
-#if SEMA_USE_SC16IS752
+#if BASE_USE_SC16IS752
   sc16is752_.apply(config_.get().sc16is752);
 #endif
-#if SEMA_USE_SC18IS602B
+#if BASE_USE_SC18IS602B
   sc18is602b_.apply(config_.get().sc18is602b);
 #endif
-#if SEMA_USE_TCA9548A
+#if BASE_USE_TCA9548A
   tca9548a_.apply(config_.get().tca9548a);
 #endif
-#if SEMA_USE_ADS1115
+#if BASE_USE_ADS1115
   ads1115_.apply(config_.get().ads1115);
 #endif
 
   // Bus SPI compartido (W5500 + LoRa + MCP23S17): inicializar una única vez.
-#if SEMA_USE_LORA || SEMA_USE_ETHERNET || SEMA_USE_MCP23S17
-  SPI.begin(SEMA_SPI_SCK, SEMA_SPI_MISO, SEMA_SPI_MOSI);
+#if BASE_USE_LORA || BASE_USE_ETHERNET || BASE_USE_MCP23S17
+  SPI.begin(BASE_SPI_SCK, BASE_SPI_MISO, BASE_SPI_MOSI);
 #endif
 
-#if SEMA_USE_MODBUS
+#if BASE_USE_MODBUS
   modbus_.apply(config_.get().modbus);
 #endif
-#if SEMA_USE_CAN
+#if BASE_USE_CAN
   can_.apply(config_.get().can);
 #endif
-#if SEMA_USE_MODBUS_TCP
+#if BASE_USE_MODBUS_TCP
   modbusTcp_.apply(config_.get().modbusTcp);
 #endif
-#if SEMA_USE_BACNET
+#if BASE_USE_BACNET
   bacnet_.apply(config_.get().bacnet);
 #endif
-#if SEMA_USE_LORA
+#if BASE_USE_LORA
   lora_.apply(config_.get().lora);
 #endif
-#if SEMA_USE_ZIGBEE
+#if BASE_USE_ZIGBEE
   zigbee_.apply(config_.get().zigbee);
 #endif
-#if SEMA_USE_ETHERNET
+#if BASE_USE_ETHERNET
   ethernet_.apply(config_.get().ethernet);
 #endif
 
@@ -186,7 +186,7 @@ void SemaCore::setup() {
               config_.get().network.dns,
               config_.get().network.mdns);
 
-#if SEMA_USE_MESH_ESPNOW
+#if BASE_USE_MESH_ESPNOW
   // ESP-NOW requiere el radio WiFi ya iniciado (esp_now_init() asume
   // esp_wifi_init() previo); por eso el apply del mesh va DESPUÉS de wifi_.begin().
   mesh_.apply(config_.get().mesh);
@@ -197,7 +197,7 @@ void SemaCore::setup() {
   configTzTime(posixTz(config_.get().system.timezone),
                config_.get().system.ntpServer.c_str(), "time.nist.gov");
 
-#if SEMA_USE_WEB
+#if BASE_USE_WEB
   http_.begin(*this);
 #endif
 
@@ -227,7 +227,7 @@ void SemaCore::setup() {
     sensors_.readAll();
     health_.setSensorStats(sensors_.onlineCount(), sensors_.count());
     health_.taskHeartbeat("sensors.read");
-#if SEMA_USE_WEB
+#if BASE_USE_WEB
     http_.broadcastMeasurements(sensors_.measurements());
 #endif
     for (const Measurement& m : sensors_.measurements()) {
@@ -275,7 +275,7 @@ void SemaCore::setup() {
       coreHooks().periodicHourly();
     }
   });
-#if SEMA_USE_MODBUS_TCP
+#if BASE_USE_MODBUS_TCP
     // Modbus TCP: publica las mediciones activas como holding registers y los
     // GPIO de entrada como coils. Registro/coil N = índice N (sin placa fija).
     {
@@ -298,7 +298,7 @@ void SemaCore::setup() {
       }
     }
 #endif
-#if SEMA_USE_BACNET
+#if BASE_USE_BACNET
     // BACnet/IP: publica las mediciones activas como Analog Inputs (instancia
     // N+1) y los GPIO de entrada como Binary Inputs. Igual mapping índice N que
     // Modbus TCP, pero con unidades BACnet estándar y Object_Name = magnitud.
@@ -432,42 +432,42 @@ void SemaCore::applyGpio() {
 }
 
 void SemaCore::applyShift() {
-#if SEMA_USE_SHIFT
+#if BASE_USE_SHIFT
   shift_.apply(config_.get().shiftRegisters);
 #endif
 }
 
-#if SEMA_USE_MCP23S17
+#if BASE_USE_MCP23S17
 void SemaCore::applyMcp23s17() {
   mcp23s17_.apply(config_.get().mcp23s17);
 }
 #endif
 
-#if SEMA_USE_PCA9685
+#if BASE_USE_PCA9685
 void SemaCore::applyPca9685() {
   pca9685_.apply(config_.get().pca9685);
 }
 #endif
 
-#if SEMA_USE_PCF8574
+#if BASE_USE_PCF8574
 void SemaCore::applyPcf8574() {
   pcf8574_.apply(config_.get().pcf8574);
 }
 #endif
 
-#if SEMA_USE_SC16IS752
+#if BASE_USE_SC16IS752
 void SemaCore::applySc16is752() {
   sc16is752_.apply(config_.get().sc16is752);
 }
 #endif
 
-#if SEMA_USE_SC18IS602B
+#if BASE_USE_SC18IS602B
 void SemaCore::applySc18is602b() {
   sc18is602b_.apply(config_.get().sc18is602b);
 }
 #endif
 
-#if SEMA_USE_MAX14830
+#if BASE_USE_MAX14830
 void SemaCore::applyMax14830() {
   // Itera sobre spiExpanders y configura los de tipo MAX14830
   const auto& expanders = config_.get().spiExpanders;
@@ -490,61 +490,61 @@ void SemaCore::applyMax14830() {
 }
 #endif
 
-#if SEMA_USE_TCA9548A
+#if BASE_USE_TCA9548A
 void SemaCore::applyTca9548a() {
   tca9548a_.apply(config_.get().tca9548a);
 }
 #endif
 
-#if SEMA_USE_ADS1115
+#if BASE_USE_ADS1115
 void SemaCore::applyAds1115() {
   ads1115_.apply(config_.get().ads1115);
 }
 #endif
 
-#if SEMA_USE_MODBUS
+#if BASE_USE_MODBUS
 void SemaCore::applyModbus() {
   modbus_.apply(config_.get().modbus);
 }
 #endif
 
-#if SEMA_USE_CAN
+#if BASE_USE_CAN
 void SemaCore::applyCan() {
   can_.apply(config_.get().can);
 }
 #endif
 
-#if SEMA_USE_MODBUS_TCP
+#if BASE_USE_MODBUS_TCP
 void SemaCore::applyModbusTcp() {
   modbusTcp_.apply(config_.get().modbusTcp);
 }
 #endif
 
-#if SEMA_USE_BACNET
+#if BASE_USE_BACNET
 void SemaCore::applyBacnet() {
   bacnet_.apply(config_.get().bacnet);
 }
 #endif
 
-#if SEMA_USE_MESH_ESPNOW
+#if BASE_USE_MESH_ESPNOW
 void SemaCore::applyMesh() {
   mesh_.apply(config_.get().mesh);
 }
 #endif
 
-#if SEMA_USE_LORA
+#if BASE_USE_LORA
 void SemaCore::applyLora() {
   lora_.apply(config_.get().lora);
 }
 #endif
 
-#if SEMA_USE_ZIGBEE
+#if BASE_USE_ZIGBEE
 void SemaCore::applyZigbee() {
   zigbee_.apply(config_.get().zigbee);
 }
 #endif
 
-#if SEMA_USE_ETHERNET
+#if BASE_USE_ETHERNET
 void SemaCore::applyEthernet() {
   ethernet_.apply(config_.get().ethernet);
 }
@@ -563,22 +563,22 @@ void SemaCore::loop() {
   watchdog_.feed();
   modules_.loopAll();
   wifi_.loop();
-#if SEMA_USE_WEB
+#if BASE_USE_WEB
   http_.loop();
 #endif
-#if SEMA_USE_ZIGBEE
+#if BASE_USE_ZIGBEE
   zigbee_.loop();
 #endif
-#if SEMA_USE_ETHERNET
+#if BASE_USE_ETHERNET
   ethernet_.loop();
 #endif
-#if SEMA_USE_MODBUS_TCP
+#if BASE_USE_MODBUS_TCP
   modbusTcp_.loop();
 #endif
-#if SEMA_USE_BACNET
+#if BASE_USE_BACNET
   bacnet_.loop();
 #endif
-#if SEMA_USE_MESH_ESPNOW
+#if BASE_USE_MESH_ESPNOW
   mesh_.loop();
 #endif
   // Retención por tiempo: poda el histórico periódicamente (cada hora).

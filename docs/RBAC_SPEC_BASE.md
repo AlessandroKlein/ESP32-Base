@@ -1,7 +1,7 @@
 # RBAC SPEC BASE — Control de Acceso Basado en Roles ESP32-Base
 
 > **Versión:** 1.0 | **Fecha:** 2026-12-12 | **Estado:** Base para proyectos derivados
-> **Origen:** SEMA `docs/Seguridad.md`
+> **Origen:** ESP32-Base `docs/Seguridad.md`
 
 ---
 
@@ -239,8 +239,8 @@ cp ESP32-Base/docs/RBAC_SPEC_BASE.md docs/RBAC_SPEC.md
 
 ```cpp
 // En tu main.cpp o ConfigManager::defaults()
-config.security.apiKey = SEMA_API_KEY;      // admin
-config.security.serverKey = SEMA_SERVER_KEY; // central_server
+config.security.apiKey = BASE_API_KEY;      // admin
+config.security.serverKey = BASE_SERVER_KEY; // central_server
 config.security.extraKeys = {
     {"operator-key", "operator"},
     {"viewer-key", "viewer"}

@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_SC16IS752
+#if BASE_USE_SC16IS752
 #include <Arduino.h>
 #include <Wire.h>
 #include <SC16IS752.h>
@@ -54,4 +54,4 @@ int Sc16is752Manager::read(uint8_t channel) {
 }
 
 }  // namespace base
-#endif  // SEMA_USE_SC16IS752
+#endif  // BASE_USE_SC16IS752

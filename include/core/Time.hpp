@@ -4,7 +4,7 @@
 #include <time.h>
 
 // =============================================================================
-// SEMA — Reloj (NTP / epoch)
+// ESP32-Base — Reloj (NTP / epoch)
 // =============================================================================
 // D-0044. `nowEpoch()` devuelve la época **UTC** en segundos (los timestamps del
 // Canonical Data Model son UTC). Hasta que el reloj se sincronice por NTP

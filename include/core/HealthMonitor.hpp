@@ -4,7 +4,7 @@
 #include <cstdint>
 
 // =============================================================================
-// SEMA — Health Monitor (D-0020)
+// ESP32-Base — Health Monitor (D-0020)
 // =============================================================================
 // Estado de salud agregado: liveness (heartbeat) + estado de sensores +
 // watchdog jerárquico por tarea (cada tarea late con su propio timeout).

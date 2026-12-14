@@ -5,7 +5,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — CAN 2.0 (TWAI) envío/recepción de tramas
+// ESP32-Base — CAN 2.0 (TWAI) envío/recepción de tramas
 // =============================================================================
 
 namespace base {

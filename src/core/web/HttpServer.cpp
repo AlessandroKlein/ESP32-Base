@@ -1,6 +1,6 @@
 #include "core/web/HttpServer.hpp"
 
-#if SEMA_USE_WEB
+#if BASE_USE_WEB
 
 #include <ArduinoJson.h>
 #include <Update.h>
@@ -79,7 +79,7 @@ const char kLoginHtml[] PROGMEM = R"html(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SEMA — Acceso</title>
+<title>ESP32-Base — Access</title>
 <style>
 :root{--bg:#0b0e14;--card:#151b26;--bd:#263043;--fg:#e6edf3;--muted:#8b98a9;--acc:#3b82f6}
 body.light{--bg:#f4f6fb;--card:#fff;--bd:#d9dee8;--fg:#1f2733;--muted:#5b6673;--acc:#2563eb}
@@ -99,16 +99,16 @@ button:active{transform:scale(.98)}
 </head>
 <body>
 <form method="POST" action="/login" autocomplete="off">
-<h1>SEMA</h1>
-<p class="sub">Acceso al dashboard</p>
-<label for="username">Usuario</label>
+<h1>ESP32-Base</h1>
+<p class="sub">Dashboard Access</p>
+<label for="username">Username</label>
 <input type="text" id="username" name="username" value="admin" autocomplete="username">
-<label for="password">Contraseña</label>
+<label for="password">Password</label>
 <input type="password" id="password" name="password" autofocus autocomplete="current-password">
-<button type="submit">Entrar</button>
+<button type="submit">Enter</button>
 </form>
 <script>
-try{if(localStorage.getItem('sema_theme')==='light')document.body.classList.add('light')}catch(e){}
+try{if(localStorage.getItem('base_theme')==='light')document.body.classList.add('light')}catch(e){}
 </script>
 </body>
 </html>
@@ -173,55 +173,55 @@ void HttpServer::begin(SemaCore& core) {
   server_.on("/api/v1/gpio", HTTP_POST, [this]() { onGpioWrite(); });
   server_.on("/api/v1/shift", HTTP_GET, [this]() { onShift(); });
   server_.on("/api/v1/shift", HTTP_POST, [this]() { onShiftWrite(); });
-#if SEMA_USE_MCP23S17
+#if BASE_USE_MCP23S17
   server_.on("/api/v1/mcp23s17", HTTP_GET, [this]() { onMcp23s17(); });
   server_.on("/api/v1/mcp23s17", HTTP_POST, [this]() { onMcp23s17Write(); });
 #endif
-#if SEMA_USE_PCA9685
+#if BASE_USE_PCA9685
   server_.on("/api/v1/pca9685", HTTP_GET, [this]() { onPca9685(); });
   server_.on("/api/v1/pca9685", HTTP_POST, [this]() { onPca9685Write(); });
 #endif
-#if SEMA_USE_PCF8574
+#if BASE_USE_PCF8574
   server_.on("/api/v1/pcf8574", HTTP_GET, [this]() { onPcf8574(); });
   server_.on("/api/v1/pcf8574", HTTP_POST, [this]() { onPcf8574Write(); });
 #endif
-#if SEMA_USE_SC16IS752
+#if BASE_USE_SC16IS752
   server_.on("/api/v1/sc16is752", HTTP_GET, [this]() { onSc16is752(); });
   server_.on("/api/v1/sc16is752", HTTP_POST, [this]() { onSc16is752Write(); });
 #endif
-#if SEMA_USE_SC18IS602B
+#if BASE_USE_SC18IS602B
   server_.on("/api/v1/sc18is602b", HTTP_GET, [this]() { onSc18is602b(); });
   server_.on("/api/v1/sc18is602b", HTTP_POST, [this]() { onSc18is602bWrite(); });
 #endif
-#if SEMA_USE_TCA9548A
+#if BASE_USE_TCA9548A
   server_.on("/api/v1/tca9548a", HTTP_GET, [this]() { onTca9548a(); });
   server_.on("/api/v1/tca9548a", HTTP_POST, [this]() { onTca9548aWrite(); });
 #endif
-#if SEMA_USE_ADS1115
+#if BASE_USE_ADS1115
   server_.on("/api/v1/ads1115", HTTP_GET, [this]() { onAds1115(); });
   server_.on("/api/v1/ads1115", HTTP_POST, [this]() { onAds1115Write(); });
 #endif
-#if SEMA_USE_MODBUS
+#if BASE_USE_MODBUS
   server_.on("/api/v1/modbus", HTTP_GET, [this]() { onModbus(); });
 #endif
-#if SEMA_USE_MODBUS_TCP
+#if BASE_USE_MODBUS_TCP
   server_.on("/api/v1/modbus_tcp", HTTP_GET, [this]() { onModbusTcp(); });
 #endif
-#if SEMA_USE_BACNET
+#if BASE_USE_BACNET
   server_.on("/api/v1/bacnet", HTTP_GET, [this]() { onBacnet(); });
 #endif
-#if SEMA_USE_MESH_ESPNOW
+#if BASE_USE_MESH_ESPNOW
   server_.on("/api/v1/mesh", HTTP_GET, [this]() { onMesh(); });
 #endif
-#if SEMA_USE_CAN
+#if BASE_USE_CAN
   server_.on("/api/v1/can", HTTP_GET, [this]() { onCan(); });
   server_.on("/api/v1/can", HTTP_POST, [this]() { onCanWrite(); });
 #endif
-#if SEMA_USE_LORA
+#if BASE_USE_LORA
   server_.on("/api/v1/lora", HTTP_GET, [this]() { onLora(); });
   server_.on("/api/v1/lora", HTTP_POST, [this]() { onLoraWrite(); });
 #endif
-#if SEMA_USE_ZIGBEE
+#if BASE_USE_ZIGBEE
   server_.on("/api/v1/zigbee", HTTP_GET, [this]() { onZigbee(); });
   server_.on("/api/v1/zigbee", HTTP_POST, [this]() { onZigbeeWrite(); });
 #endif
@@ -271,11 +271,11 @@ void HttpServer::broadcastMeasurements(const std::vector<Measurement>& measureme
 }
 
 void HttpServer::onRoot() {
-  // Dashboard siempre visible. Si no hay sesión, se inyecta SEMA_AUTH=false y el
-  // JS oculta el menú/los controles de edición (solo tema + login).
+  // Dashboard always visible. If no session, injects BASE_AUTH=false and
+  // JS hides the menu/editing controls (only theme + login).
   const bool authed = webAuthed();
 
-  static const char kIndexHtml[] PROGMEM = R"html(<!doctype html><html lang="es"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>SEMA</title><style>:root { --bg: #0b0e14; --bg-elevated: #151b26; --bg-hover: #1e293b; --border: #263043; --fg: #f1f5f9; --fg-muted: #94a3b8; --fg-subtle: #64748b; --acc: #06b6d4; --acc-hover: #22d3ee; --acc-soft: rgba(6, 182, 212, 0.12); --ok: #10b981; --ok-soft: rgba(16, 185, 129, 0.12); --err: #ef4444; --err-soft: rgba(239, 68, 68, 0.12); --warn: #f59e0b; --warn-soft: rgba(245, 158, 11, 0.12); --shadow-sm: 0 1px 2px rgba(0,0,0,0.3); --shadow: 0 4px 12px rgba(0,0,0,0.35); --shadow-lg: 0 12px 28px rgba(0,0,0,0.4); --radius-sm: 8px; --radius: 12px; --radius-lg: 16px; --transition: 160ms ease; } body.light { --bg: #f8fafc; --bg-elevated: #ffffff; --bg-hover: #f1f5f9; --border: #e2e8f0; --fg: #0f172a; --fg-muted: #64748b; --fg-subtle: #94a3b8; --acc: #0891b2; --acc-hover: #06b6d4; --acc-soft: rgba(8, 145, 178, 0.12); --ok: #059669; --ok-soft: rgba(5, 150, 105, 0.12); --err: #dc2626; --err-soft: rgba(220, 38, 38, 0.12); --warn: #d97706; --warn-soft: rgba(217, 120, 6, 0.12); --shadow-sm: 0 1px 2px rgba(0,0,0,0.06); --shadow: 0 4px 12px rgba(0,0,0,0.08); --shadow-lg: 0 12px 28px rgba(0,0,0,0.1); } * { box-sizing: border-box; } html { font-size: 14px; } body { margin: 0; padding: 0; min-height: 100vh; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; transition: background var(--transition), color var(--transition); } img { max-width: 100%; height: auto; display: block; } a { color: var(--acc); text-decoration: none; transition: color var(--transition); } a:hover { color: var(--acc-hover); } :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; } .skip-link { position: absolute; top: -100%; left: 1rem; padding: 0.5rem 1rem; background: var(--acc); color: #0b0e14; border-radius: var(--radius-sm); z-index: 100; transition: top var(--transition); } .skip-link:focus { top: 1rem; } /* Layout */ .wrapper { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1rem; } /* Header */ .header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); } .brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--fg); } .brand:hover { color: var(--fg); } .brand-icon { width: 40px; height: 40px; border-radius: var(--radius); background: linear-gradient(135deg, var(--acc), #0ea5e9); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; box-shadow: var(--shadow); } .brand-text { display: flex; flex-direction: column; line-height: 1.2; } .brand-name { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; } .brand-tagline { font-size: 0.7rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.05em; } .header-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; } .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 500; font-family: inherit; border: 1px solid transparent; border-radius: var(--radius); cursor: pointer; transition: all var(--transition); text-decoration: none; } .btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; } .btn-primary { background: var(--acc); color: #0b0e14; border-color: var(--acc); } .btn-primary:hover { background: var(--acc-hover); } .btn-secondary { background: var(--bg-elevated); color: var(--fg); border-color: var(--border); } .btn-secondary:hover { background: var(--bg-hover); border-color: var(--fg-muted); } .btn-ghost { background: transparent; color: var(--fg-muted); border-color: transparent; } .btn-ghost:hover { background: var(--bg-hover); color: var(--fg); } .btn-sm { padding: 0.375rem 0.75rem; font-size: 0.8125rem; } .btn-icon { padding: 0.5rem; } .nav-link { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.375rem 0.75rem; font-size: 0.875rem; font-weight: 500; color: var(--fg-muted); border-radius: var(--radius); text-decoration: none; transition: all var(--transition); } .nav-link:hover { color: var(--fg); background: var(--bg-hover); } .nav-link.active { color: var(--acc); background: var(--acc-soft); } .nav-link svg { width: 1.125rem; height: 1.125rem; flex-shrink: 0; } /* Navigation */ .nav { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; } /* Sections */ .section { margin-bottom: 1.5rem; } .section-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; } .section-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.125rem; font-weight: 600; color: var(--fg); margin: 0; } .section-title svg { width: 1.25rem; height: 1.25rem; color: var(--acc); flex-shrink: 0; } .section-desc { color: var(--fg-subtle); font-size: 0.875rem; margin: 0; } .section-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; } /* Cards Grid */ .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; } @media (max-width: 768px) { .cards-grid { grid-template-columns: 1fr; } } /* Sensor Card */ .sensor-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; transition: all var(--transition); position: relative; overflow: hidden; } .sensor-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--acc), #0ea5e9); opacity: 0; transition: opacity var(--transition); } .sensor-card:hover { border-color: var(--fg-muted); box-shadow: var(--shadow); transform: translateY(-2px); } .sensor-card:hover::before { opacity: 1; } .sensor-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; } .sensor-card-label { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-subtle); } .sensor-card-source { font-size: 0.6875rem; color: var(--fg-subtle); background: var(--bg-hover); padding: 0.125rem 0.5rem; border-radius: 999px; white-space: nowrap; } .sensor-card-value { font-size: 2rem; font-weight: 700; font-family: "SF Mono", "Fira Code", "Monaco", "Cascadia Code", monospace; color: var(--fg); line-height: 1.2; margin-bottom: 0.25rem; } .sensor-card-unit { font-size: 0.75rem; font-weight: 400; color: var(--fg-muted); margin-left: 0.25rem; } .sensor-card-quality { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.6875rem; font-weight: 500; padding: 0.1875rem 0.5rem; border-radius: 999px; } .sensor-card-quality.valid { background: var(--ok-soft); color: var(--ok); } .sensor-card-quality.invalid { background: var(--err-soft); color: var(--err); } .sensor-card-quality.stale { background: var(--warn-soft); color: var(--warn); } .sensor-card-quality::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; } /* Forecast Card */ .forecast-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; transition: all var(--transition); } .forecast-card:hover { border-color: var(--fg-muted); box-shadow: var(--shadow); } .forecast-card-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); } .forecast-card-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-subtle); } .forecast-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; font-size: 0.875rem; } .forecast-row:not(:last-child) { border-bottom: 1px solid var(--border); } .forecast-time { color: var(--fg-subtle); font-variant-numeric: tabular-nums; white-space: nowrap; } .forecast-value { font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; } .forecast-conf { color: var(--fg-muted); font-size: 0.75rem; } /* Status Cards */ .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; } @media (max-width: 640px) { .status-grid { grid-template-columns: 1fr; } } .status-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; } .status-card-icon { width: 2.5rem; height: 2.5rem; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; margin-bottom: 0.75rem; } .status-card-icon.acc { background: var(--acc-soft); color: var(--acc); } .status-card-icon.ok { background: var(--ok-soft); color: var(--ok); } .status-card-icon.warn { background: var(--warn-soft); color: var(--warn); } .status-card-label { font-size: 0.75rem; color: var(--fg-subtle); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem; } .status-card-value { font-size: 1.5rem; font-weight: 700; font-family: "SF Mono", "Fira Code", "Monaco", "Cascadia Code", monospace; color: var(--fg); } /* Empty State */ .empty-state { text-align: center; padding: 3rem 1.5rem; color: var(--fg-muted); } .empty-state svg { width: 3rem; height: 3rem; margin: 0 auto 1rem; opacity: 0.5; } .empty-state-title { font-size: 1rem; font-weight: 600; color: var(--fg); margin-bottom: 0.5rem; } /* Footer */ .footer { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); text-align: center; font-size: 0.75rem; color: var(--fg-subtle); } /* Loading */ .loading { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--fg-muted); font-size: 0.875rem; } .spinner { width: 1rem; height: 1rem; border: 2px solid var(--border); border-top-color: var(--acc); border-radius: 50%; animation: spin 0.8s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } } /* Public Bar */ .public-bar { display: none; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; margin-bottom: 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); }</style></head><body><a class="skip-link" href="#main">Saltar al contenido principal</a><div class="wrapper"><header class="header" role="banner"><a aria class="brand" href="/"-label="SEMA - Inicio"><span aria class="brand-icon"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span class="brand-text"><span class="brand-name">SEMA</span><span class="brand-tagline">Estación Meteorológica</span></span></a><div class="header-actions"><nav aria class="nav" id="mainNav"-label="Navegación principal" style="display: flex;"><a class="nav-link active" data href="/"-i18n="dashboard"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><rect height="7" rx="1" width="7" x="3" y="3"/><rect height="7" rx="1" width="7" x="14" y="3"/><rect height="7" rx="1" width="7" x="3" y="14"/><rect height="7" rx="1" width="7" x="14" y="14"/></svg><span>Dashboard</span></a><a class="nav-link" data href="/sensors"-i18n="sensors"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><circle cx="12" cy="12" r="3"/></svg><span>Sensores</span></a><a class="nav-link" data href="/events"-i18n="events"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Eventos</span></a><a class="nav-link" data href="/config/network"-i18n="network"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><rect height="20" rx="2" width="20" x="2" y="2"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/><line x1="6.5" x2="6.51" y1="17.5" y2="17.5"/></svg><span>Red</span></a><a class="nav-link" data href="/config/sensors"-i18n="config"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Config</span></a><a class="nav-link" data href="/config/security"-i18n="security"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><rect height="14" rx="2" width="20" x="2" y="4"/><path d="M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14"/><circle cx="12" cy="11" r="2"/></svg><span>Seguridad</span></a><a class="nav-link" data href="/config/wind"-i18n="wind"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><span>Veleta</span></a><a class="nav-link" data href="/config/system"-i18n="system"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Sistema</span></a></nav><div class="header-actions" style="display: flex; align-items: center; gap: 0.5rem;"><button aria class="btn btn-ghost btn-sm btn-icon" onclick="toggleLang()"-label="Cambiar idioma" title="Idioma"><svg fill="none" height="18" stroke stroke="currentColor" viewBox="0 0 24 24" width="18"-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button><button aria class="btn btn-ghost btn-sm btn-icon" onclick="toggleTheme()"-label="Cambiar tema" title="Tema"><svg fill="none" height="18" id="themeIcon" stroke stroke="currentColor" viewBox="0 0 24 24" width="18"-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" x2="12" y1="1" y2="3"/><line x1="12" x2="12" y1="21" y2="23"/><line x1="4.22" x2="5.64" y1="4.22" y2="5.64"/><line x1="18.36" x2="19.78" y1="18.36" y2="19.78"/><line x1="1" x2="3" y1="12" y2="12"/><line x1="21" x2="23" y1="12" y2="12"/><line x1="4.22" x2="5.64" y1="19.78" y2="18.36"/><line x1="18.36" x2="19.78" y1="5.64" y2="4.22"/></svg></button><a class="btn btn-ghost btn-sm" data href="/logout" style="color: var(--err);"-i18n="logout"><svg fill="none" height="16" stroke stroke="currentColor" viewBox="0 0 24 24" width="16"-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>Salir</a></div></div></header><div aria class="public-bar" id="publicBar"-hidden="true"><button aria class="btn btn-ghost btn-sm" onclick="toggleTheme()"-label="Cambiar tema"><svg fill="none" height="18" stroke stroke="currentColor" viewBox="0 0 24 24" width="18"-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" x2="12" y1="1" y2="3"/><line x1="12" x2="12" y1="21" y2="23"/><line x1="4.22" x2="5.64" y1="4.22" y2="5.64"/><line x1="18.36" x2="19.78" y1="18.36" y2="19.78"/><line x1="1" x2="3" y1="12" y2="12"/><line x1="21" x2="23" y1="12" y2="12"/><line x1="4.22" x2="5.64" y1="19.78" y2="18.36"/><line x1="18.36" x2="19.78" y1="5.64" y2="4.22"/></svg></button><a class="btn btn-primary btn-sm" data href="/login"-i18n="login">🔐 Iniciar sesión</a></div><main id="main" role="main"><section aria class="section"-labelledby="status-title"><header class="section-header"><h2 class="section-title" id="status-title"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><span data-i18n="status">Estado de la Estación</span></h2></header><div class="status-grid" id="statusCards"><div aria class="status-card"-label="Estado del sistema"><div aria class="status-card-icon acc"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><circle cx="12" cy="12" r="10"/></div><div class="status-card-label" data-i18n="system">Sistema</div><div class="status-card-value" id="sysStatus">—</div></div><div aria class="status-card"-label="Uptime"><div aria class="status-card-icon ok"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></div><div class="status-card-label" data-i18n="uptime">Actividad</div><div class="status-card-value" id="uptime">—</div></div><div aria class="status-card"-label="Memoria libre"><div aria class="status-card-icon warn"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><rect height="16" rx="2" width="20" x="2" y="4"/><path d="M6 8h16M6 12h12M6 16h8"/></div><div class="status-card-label" data-i18n="freeHeap">Memoria</div><div class="status-card-value" id="freeHeap">—</div></div><div aria class="status-card"-label="Sensores activos"><div aria class="status-card-icon acc"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><circle cx="12" cy="12" r="3"/></div><div class="status-card-label" data-i18n="sensors">Sensores</div><div class="status-card-value" id="sensorCount">—</div></div></div></section><section aria class="section"-labelledby="sensors-title"><header class="section-header"><h2 class="section-title" id="sensors-title"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><circle cx="12" cy="12" r="3"/></svg><span data-i18n="sensors">Sensores Conectados</span></h2></header><div class="cards-grid" id="sensorCards"><div class="loading"><div class="spinner"></div><span data-i18n="loading">Cargando…</span></div></div></section><section aria class="section"-labelledby="forecast-title"><header class="section-header"><h2 class="section-title" id="forecast-title"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M13 2L3 14h9l-1 8 10-12h9l1-8z"/></svg><span data-i18n="forecast">Predicción</span></h2><p class="section-desc" data-i18n="forecastDesc">Tendencia estimada de temperatura, humedad y lluvia.</p></header><div class="cards-grid" id="forecastList"><div class="loading"><div class="spinner"></div><span data-i18n="loading">Cargando…</span></div></div></section><section aria class="section"-labelledby="diag-title"><header class="section-header"><h2 class="section-title" id="diag-title"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span data-i18n="diagnostics">Diagnóstico Rápido</span></h2></header><div class="status-grid" id="diagCards"><div aria class="status-card"-label="mDNS"><div aria class="status-card-icon acc"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><path d="M21 2H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path d="M18 13h-5"/><path d="M15 10h8"/><path d="M12 16h11"/><path d="M9 19h14"/></svg><div class="status-card-label" data-i18n="mdns">mDNS</div><div class="status-card-value" id="mdnsStatus">—</div></div><div aria class="status-card"-label="Salud"><div aria class="status-card-icon ok"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></div><div class="status-card-label" data-i18n="health">Salud</div><div class="status-card-value" id="healthStatus">—</div></div><div aria class="status-card"-label="Eventos"><div aria class="status-card-icon warn"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg><div class="status-card-label" data-i18n="events">Eventos</div><div class="status-card-value" id="eventsCount">—</div></div><div aria class="status-card"-label="Versión"><div aria class="status-card-icon warn"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><polyline points="4 17 4 7 10 7 10 3"/><line x1="12" x2="20" y1="17" y2="7"/><line x1="20" x2="20" y1="7" y2="17"/><line x1="4" x2="20" y1="21" y2="21"/></svg><div class="status-card-label" data-i18n="firmware">Firmware</div><div class="status-card-value" id="fwVersion">—</div></div></div></section></main><footer class="footer" role="contentinfo"><span id="foot">SEMA v—</span></footer></div><script>const MEAS = __MEAS_LABELS__; function measLabel(m) { const e = MEAS[m]; return e ? e[0] : m; } function fmtVal(v) { const n = Number(v); return isFinite(n) ? n.toFixed(2) : String(v); } function fmtTime(sec) { if (sec< 60) return sec + 's';
+  static const char kIndexHtml[] PROGMEM = R"html(<!doctype html><html lang="es"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1" name="viewport"><title>ESP32-Base</title><style>:root { --bg: #0b0e14; --bg-elevated: #151b26; --bg-hover: #1e293b; --border: #263043; --fg: #f1f5f9; --fg-muted: #94a3b8; --fg-subtle: #64748b; --acc: #06b6d4; --acc-hover: #22d3ee; --acc-soft: rgba(6, 182, 212, 0.12); --ok: #10b981; --ok-soft: rgba(16, 185, 129, 0.12); --err: #ef4444; --err-soft: rgba(239, 68, 68, 0.12); --warn: #f59e0b; --warn-soft: rgba(245, 158, 11, 0.12); --shadow-sm: 0 1px 2px rgba(0,0,0,0.3); --shadow: 0 4px 12px rgba(0,0,0,0.35); --shadow-lg: 0 12px 28px rgba(0,0,0,0.4); --radius-sm: 8px; --radius: 12px; --radius-lg: 16px; --transition: 160ms ease; } body.light { --bg: #f8fafc; --bg-elevated: #ffffff; --bg-hover: #f1f5f9; --border: #e2e8f0; --fg: #0f172a; --fg-muted: #64748b; --fg-subtle: #94a3b8; --acc: #0891b2; --acc-hover: #06b6d4; --acc-soft: rgba(8, 145, 178, 0.12); --ok: #059669; --ok-soft: rgba(5, 150, 105, 0.12); --err: #dc2626; --err-soft: rgba(220, 38, 38, 0.12); --warn: #d97706; --warn-soft: rgba(217, 120, 6, 0.12); --shadow-sm: 0 1px 2px rgba(0,0,0,0.06); --shadow: 0 4px 12px rgba(0,0,0,0.08); --shadow-lg: 0 12px 28px rgba(0,0,0,0.1); } * { box-sizing: border-box; } html { font-size: 14px; } body { margin: 0; padding: 0; min-height: 100vh; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; transition: background var(--transition), color var(--transition); } img { max-width: 100%; height: auto; display: block; } a { color: var(--acc); text-decoration: none; transition: color var(--transition); } a:hover { color: var(--acc-hover); } :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; } .skip-link { position: absolute; top: -100%; left: 1rem; padding: 0.5rem 1rem; background: var(--acc); color: #0b0e14; border-radius: var(--radius-sm); z-index: 100; transition: top var(--transition); } .skip-link:focus { top: 1rem; } /* Layout */ .wrapper { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1rem; } /* Header */ .header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); } .brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--fg); } .brand:hover { color: var(--fg); } .brand-icon { width: 40px; height: 40px; border-radius: var(--radius); background: linear-gradient(135deg, var(--acc), #0ea5e9); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; box-shadow: var(--shadow); } .brand-text { display: flex; flex-direction: column; line-height: 1.2; } .brand-name { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; } .brand-tagline { font-size: 0.7rem; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.05em; } .header-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; } .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 500; font-family: inherit; border: 1px solid transparent; border-radius: var(--radius); cursor: pointer; transition: all var(--transition); text-decoration: none; } .btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; } .btn-primary { background: var(--acc); color: #0b0e14; border-color: var(--acc); } .btn-primary:hover { background: var(--acc-hover); } .btn-secondary { background: var(--bg-elevated); color: var(--fg); border-color: var(--border); } .btn-secondary:hover { background: var(--bg-hover); border-color: var(--fg-muted); } .btn-ghost { background: transparent; color: var(--fg-muted); border-color: transparent; } .btn-ghost:hover { background: var(--bg-hover); color: var(--fg); } .btn-sm { padding: 0.375rem 0.75rem; font-size: 0.8125rem; } .btn-icon { padding: 0.5rem; } .nav-link { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.375rem 0.75rem; font-size: 0.875rem; font-weight: 500; color: var(--fg-muted); border-radius: var(--radius); text-decoration: none; transition: all var(--transition); } .nav-link:hover { color: var(--fg); background: var(--bg-hover); } .nav-link.active { color: var(--acc); background: var(--acc-soft); } .nav-link svg { width: 1.125rem; height: 1.125rem; flex-shrink: 0; } /* Navigation */ .nav { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; } /* Sections */ .section { margin-bottom: 1.5rem; } .section-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; } .section-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.125rem; font-weight: 600; color: var(--fg); margin: 0; } .section-title svg { width: 1.25rem; height: 1.25rem; color: var(--acc); flex-shrink: 0; } .section-desc { color: var(--fg-subtle); font-size: 0.875rem; margin: 0; } .section-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; } /* Cards Grid */ .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; } @media (max-width: 768px) { .cards-grid { grid-template-columns: 1fr; } } /* Sensor Card */ .sensor-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; transition: all var(--transition); position: relative; overflow: hidden; } .sensor-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--acc), #0ea5e9); opacity: 0; transition: opacity var(--transition); } .sensor-card:hover { border-color: var(--fg-muted); box-shadow: var(--shadow); transform: translateY(-2px); } .sensor-card:hover::before { opacity: 1; } .sensor-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; } .sensor-card-label { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-subtle); } .sensor-card-source { font-size: 0.6875rem; color: var(--fg-subtle); background: var(--bg-hover); padding: 0.125rem 0.5rem; border-radius: 999px; white-space: nowrap; } .sensor-card-value { font-size: 2rem; font-weight: 700; font-family: "SF Mono", "Fira Code", "Monaco", "Cascadia Code", monospace; color: var(--fg); line-height: 1.2; margin-bottom: 0.25rem; } .sensor-card-unit { font-size: 0.75rem; font-weight: 400; color: var(--fg-muted); margin-left: 0.25rem; } .sensor-card-quality { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.6875rem; font-weight: 500; padding: 0.1875rem 0.5rem; border-radius: 999px; } .sensor-card-quality.valid { background: var(--ok-soft); color: var(--ok); } .sensor-card-quality.invalid { background: var(--err-soft); color: var(--err); } .sensor-card-quality.stale { background: var(--warn-soft); color: var(--warn); } .sensor-card-quality::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; } /* Forecast Card */ .forecast-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; transition: all var(--transition); } .forecast-card:hover { border-color: var(--fg-muted); box-shadow: var(--shadow); } .forecast-card-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); } .forecast-card-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-subtle); } .forecast-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; font-size: 0.875rem; } .forecast-row:not(:last-child) { border-bottom: 1px solid var(--border); } .forecast-time { color: var(--fg-subtle); font-variant-numeric: tabular-nums; white-space: nowrap; } .forecast-value { font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; } .forecast-conf { color: var(--fg-muted); font-size: 0.75rem; } /* Status Cards */ .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; } @media (max-width: 640px) { .status-grid { grid-template-columns: 1fr; } } .status-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; } .status-card-icon { width: 2.5rem; height: 2.5rem; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; margin-bottom: 0.75rem; } .status-card-icon.acc { background: var(--acc-soft); color: var(--acc); } .status-card-icon.ok { background: var(--ok-soft); color: var(--ok); } .status-card-icon.warn { background: var(--warn-soft); color: var(--warn); } .status-card-label { font-size: 0.75rem; color: var(--fg-subtle); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.25rem; } .status-card-value { font-size: 1.5rem; font-weight: 700; font-family: "SF Mono", "Fira Code", "Monaco", "Cascadia Code", monospace; color: var(--fg); } /* Empty State */ .empty-state { text-align: center; padding: 3rem 1.5rem; color: var(--fg-muted); } .empty-state svg { width: 3rem; height: 3rem; margin: 0 auto 1rem; opacity: 0.5; } .empty-state-title { font-size: 1rem; font-weight: 600; color: var(--fg); margin-bottom: 0.5rem; } /* Footer */ .footer { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); text-align: center; font-size: 0.75rem; color: var(--fg-subtle); } /* Loading */ .loading { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--fg-muted); font-size: 0.875rem; } .spinner { width: 1rem; height: 1rem; border: 2px solid var(--border); border-top-color: var(--acc); border-radius: 50%; animation: spin 0.8s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } } /* Public Bar */ .public-bar { display: none; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; margin-bottom: 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); }</style></head><body><a class="skip-link" href="#main">Saltar al contenido principal</a><div class="wrapper"><header class="header" role="banner"><a aria class="brand" href="/"-label="ESP32-Base - Home"><span aria class="brand-icon"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span class="brand-text"><span class="brand-name">ESP32-Base</span><span class="brand-tagline">IoT Platform</span></span></a><div class="header-actions"><nav aria class="nav" id="mainNav"-label="Navegación principal" style="display: flex;"><a class="nav-link active" data href="/"-i18n="dashboard"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><rect height="7" rx="1" width="7" x="3" y="3"/><rect height="7" rx="1" width="7" x="14" y="3"/><rect height="7" rx="1" width="7" x="3" y="14"/><rect height="7" rx="1" width="7" x="14" y="14"/></svg><span>Dashboard</span></a><a class="nav-link" data href="/sensors"-i18n="sensors"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><circle cx="12" cy="12" r="3"/></svg><span>Sensores</span></a><a class="nav-link" data href="/events"-i18n="events"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Eventos</span></a><a class="nav-link" data href="/config/network"-i18n="network"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><rect height="20" rx="2" width="20" x="2" y="2"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/><line x1="6.5" x2="6.51" y1="17.5" y2="17.5"/></svg><span>Red</span></a><a class="nav-link" data href="/config/sensors"-i18n="config"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Config</span></a><a class="nav-link" data href="/config/security"-i18n="security"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><rect height="14" rx="2" width="20" x="2" y="4"/><path d="M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14"/><circle cx="12" cy="11" r="2"/></svg><span>Seguridad</span></a><a class="nav-link" data href="/config/wind"-i18n="wind"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><span>Veleta</span></a><a class="nav-link" data href="/config/system"-i18n="system"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Sistema</span></a></nav><div class="header-actions" style="display: flex; align-items: center; gap: 0.5rem;"><button aria class="btn btn-ghost btn-sm btn-icon" onclick="toggleLang()"-label="Cambiar idioma" title="Idioma"><svg fill="none" height="18" stroke stroke="currentColor" viewBox="0 0 24 24" width="18"-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button><button aria class="btn btn-ghost btn-sm btn-icon" onclick="toggleTheme()"-label="Cambiar tema" title="Tema"><svg fill="none" height="18" id="themeIcon" stroke stroke="currentColor" viewBox="0 0 24 24" width="18"-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" x2="12" y1="1" y2="3"/><line x1="12" x2="12" y1="21" y2="23"/><line x1="4.22" x2="5.64" y1="4.22" y2="5.64"/><line x1="18.36" x2="19.78" y1="18.36" y2="19.78"/><line x1="1" x2="3" y1="12" y2="12"/><line x1="21" x2="23" y1="12" y2="12"/><line x1="4.22" x2="5.64" y1="19.78" y2="18.36"/><line x1="18.36" x2="19.78" y1="5.64" y2="4.22"/></svg></button><a class="btn btn-ghost btn-sm" data href="/logout" style="color: var(--err);"-i18n="logout"><svg fill="none" height="16" stroke stroke="currentColor" viewBox="0 0 24 24" width="16"-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>Salir</a></div></div></header><div aria class="public-bar" id="publicBar"-hidden="true"><button aria class="btn btn-ghost btn-sm" onclick="toggleTheme()"-label="Cambiar tema"><svg fill="none" height="18" stroke stroke="currentColor" viewBox="0 0 24 24" width="18"-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" x2="12" y1="1" y2="3"/><line x1="12" x2="12" y1="21" y2="23"/><line x1="4.22" x2="5.64" y1="4.22" y2="5.64"/><line x1="18.36" x2="19.78" y1="18.36" y2="19.78"/><line x1="1" x2="3" y1="12" y2="12"/><line x1="21" x2="23" y1="12" y2="12"/><line x1="4.22" x2="5.64" y1="19.78" y2="18.36"/><line x1="18.36" x2="19.78" y1="5.64" y2="4.22"/></svg></button><a class="btn btn-primary btn-sm" data href="/login"-i18n="login">🔐 Iniciar sesión</a></div><main id="main" role="main"><section aria class="section"-labelledby="status-title"><header class="section-header"><h2 class="section-title" id="status-title"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><span data-i18n="status">Estado de la Estación</span></h2></header><div class="status-grid" id="statusCards"><div aria class="status-card"-label="Estado del sistema"><div aria class="status-card-icon acc"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><circle cx="12" cy="12" r="10"/></div><div class="status-card-label" data-i18n="system">Sistema</div><div class="status-card-value" id="sysStatus">—</div></div><div aria class="status-card"-label="Uptime"><div aria class="status-card-icon ok"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></div><div class="status-card-label" data-i18n="uptime">Actividad</div><div class="status-card-value" id="uptime">—</div></div><div aria class="status-card"-label="Memoria libre"><div aria class="status-card-icon warn"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><rect height="16" rx="2" width="20" x="2" y="4"/><path d="M6 8h16M6 12h12M6 16h8"/></div><div class="status-card-label" data-i18n="freeHeap">Memoria</div><div class="status-card-value" id="freeHeap">—</div></div><div aria class="status-card"-label="Sensores activos"><div aria class="status-card-icon acc"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><circle cx="12" cy="12" r="3"/></div><div class="status-card-label" data-i18n="sensors">Sensores</div><div class="status-card-value" id="sensorCount">—</div></div></div></section><section aria class="section"-labelledby="sensors-title"><header class="section-header"><h2 class="section-title" id="sensors-title"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><circle cx="12" cy="12" r="3"/></svg><span data-i18n="sensors">Sensores Conectados</span></h2></header><div class="cards-grid" id="sensorCards"><div class="loading"><div class="spinner"></div><span data-i18n="loading">Cargando…</span></div></div></section><section aria class="section"-labelledby="forecast-title"><header class="section-header"><h2 class="section-title" id="forecast-title"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><path d="M13 2L3 14h9l-1 8 10-12h9l1-8z"/></svg><span data-i18n="forecast">Predicción</span></h2><p class="section-desc" data-i18n="forecastDesc">Tendencia estimada de temperatura, humedad y lluvia.</p></header><div class="cards-grid" id="forecastList"><div class="loading"><div class="spinner"></div><span data-i18n="loading">Cargando…</span></div></div></section><section aria class="section"-labelledby="diag-title"><header class="section-header"><h2 class="section-title" id="diag-title"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span data-i18n="diagnostics">Diagnóstico Rápido</span></h2></header><div class="status-grid" id="diagCards"><div aria class="status-card"-label="mDNS"><div aria class="status-card-icon acc"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><path d="M21 2H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/><path d="M18 13h-5"/><path d="M15 10h8"/><path d="M12 16h11"/><path d="M9 19h14"/></svg><div class="status-card-label" data-i18n="mdns">mDNS</div><div class="status-card-value" id="mdnsStatus">—</div></div><div aria class="status-card"-label="Salud"><div aria class="status-card-icon ok"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></div><div class="status-card-label" data-i18n="health">Salud</div><div class="status-card-value" id="healthStatus">—</div></div><div aria class="status-card"-label="Eventos"><div aria class="status-card-icon warn"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg><div class="status-card-label" data-i18n="events">Eventos</div><div class="status-card-value" id="eventsCount">—</div></div><div aria class="status-card"-label="Versión"><div aria class="status-card-icon warn"-hidden="true"><svg fill="none" height="24" stroke stroke="currentColor" viewBox="0 0 24 24" width="24"-width="2"><polyline points="4 17 4 7 10 7 10 3"/><line x1="12" x2="20" y1="17" y2="7"/><line x1="20" x2="20" y1="7" y2="17"/><line x1="4" x2="20" y1="21" y2="21"/></svg><div class="status-card-label" data-i18n="firmware">Firmware</div><div class="status-card-value" id="fwVersion">—</div></div></div></section></main><footer class="footer" role="contentinfo"><span id="foot">ESP32-Base v—</span></footer></div><script>const MEAS = __MEAS_LABELS__; function measLabel(m) { const e = MEAS[m]; return e ? e[0] : m; } function fmtVal(v) { const n = Number(v); return isFinite(n) ? n.toFixed(2) : String(v); } function fmtTime(sec) { if (sec< 60) return sec + 's';
   const m = Math.floor(sec / 60);
   if (m < 60) return m + 'm';
   const h = Math.floor(m / 60);
@@ -283,24 +283,24 @@ void HttpServer::onRoot() {
 }
 function toggleTheme() {
   document.body.classList.toggle('light');
-  try { localStorage.setItem('sema_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) {}
+  try { localStorage.setItem('base_theme', document.body.classList.contains('light') ? 'light' : 'dark'); } catch (e) {}
 }
-try { if (localStorage.getItem('sema_theme') === 'light') document.body.classList.add('light'); } catch (e) {}
+try { if (localStorage.getItem('base_theme') === 'light') document.body.classList.add('light'); } catch (e) {}
 
 const I18N = {
   es: { dashboard:'Dashboard', sensors:'Sensores', events:'Eventos', network:'Red', config:'Config', security:'Seguridad', wind:'Veleta', system:'Sistema', logout:'Salir', loading:'Cargando…', status:'Estado de la Estación', uptime:'Actividad', freeHeap:'Memoria', sensors:'Sensores', forecast:'Predicción', forecastDesc:'Tendencia estimada de temperatura, humedad y lluvia.', diagnostics:'Diagnóstico Rápido', mdns:'mDNS', health:'Salud', events:'Eventos', firmware:'Firmware', login:'Iniciar sesión' },
   en: { dashboard:'Dashboard', sensors:'Sensors', events:'Events', network:'Network', config:'Config', security:'Security', wind:'Wind Vane', system:'System', logout:'Log out', loading:'Loading…', status:'Station Status', uptime:'Uptime', freeHeap:'Free Heap', sensors:'Sensors', forecast:'Forecast', forecastDesc:'Estimated trend for temperature, humidity, and rain.', diagnostics:'Quick Diagnostics', mdns:'mDNS', health:'Health', events:'Events', firmware:'Firmware', login:'Login' }
 };
-function applyLang(l) { const d = I18N[l] || I18N.es; document.querySelectorAll('[data-i18n]').forEach(function(el){ const k = el.getAttribute('data-i18n'); if (d[k]) el.textContent = d[k]; }); try { localStorage.setItem('sema_lang', l || 'es'); } catch (e) {} }
-function toggleLang() { const cur = (localStorage.getItem('sema_lang') || 'es') === 'es' ? 'en' : 'es'; applyLang(cur); }
-try { applyLang(localStorage.getItem('sema_lang') || 'es'); } catch (e) {}
+function applyLang(l) { const d = I18N[l] || I18N.es; document.querySelectorAll('[data-i18n]').forEach(function(el){ const k = el.getAttribute('data-i18n'); if (d[k]) el.textContent = d[k]; }); try { localStorage.setItem('base_lang', l || 'es'); } catch (e) {} }
+function toggleLang() { const cur = (localStorage.getItem('base_lang') || 'es') === 'es' ? 'en' : 'es'; applyLang(cur); }
+try { applyLang(localStorage.getItem('base_lang') || 'es'); } catch (e) {}
 
 function renderSensors(r) {
   const cat = r.catalog || [], ms = r.measurements || [];
-  const healthyIds = new Set(cat.filter(c =>c.healthy).map(c => c.id)); const items = ms.filter(m => healthyIds.has(m.sensor_id) || m.sensor_id === 'DERIVED'); const el = document.getElementById('sensorCards'); if (!items.length) { el.innerHTML = '<div class="empty-state"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="1.5"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><circle cx="12" cy="12" r="3"/></svg><div class="empty-state-title" data-i18n="noSensors">Sin sensores conectados</div></div>'; return; } el.innerHTML = items.map(m => { const src = (m.sensor_id === 'DERIVED') ? 'derivado' : m.sensor_id; const qualityClass = (m.quality === 'VALID') ? 'valid' : (m.quality === 'INVALID' ? 'invalid' : 'stale'); return '<div class="sensor-card"><div class="sensor-card-header"><span class="sensor-card-label">' + measLabel(m.measurement) + '</span><span class="sensor-card-source">' + src + '</span></div><div class="sensor-card-value">' + fmtVal(m.value) + '<span class="sensor-card-unit">' + m.unit + '</span></div><span class="sensor-card-quality ' + qualityClass + '">' + (m.quality || '—') + '</span></div>'; }).join(''); } function loadForecast() { const el = document.getElementById('forecastList'); fetch('/api/v1/forecast').then(r => r.json()).then(d => { const preds = d.predictions || []; if (!preds.length) { el.innerHTML = '<div class="empty-state"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h9l1-8z"/></svg><div class="empty-state-title" data-i18n="noForecast">Aún no hay datos suficientes para predicción</div></div>'; return; } el.innerHTML = preds.map(p => { const hs = (p.horizons || []).map(hz => { const v = hz.available ? fmtVal(hz.value) : '—'; const c = hz.available ? Math.round(hz.confidence * 100) + '%' : '—'; return '<div class="forecast-row"><span class="forecast-time">+' + hz.hours + 'h</span><span class="forecast-value">' + v + '</span><span class="forecast-conf">' + c + '</span></div>'; }).join(''); return '<div class="forecast-card"><div class="forecast-card-header"><span class="forecast-card-title">' + measLabel(p.measurement) + '</span></div>' + hs + '</div>'; }).join(''); }).catch(() => { el.innerHTML = '<div class="empty-state"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h9l1-8z"/></svg><div class="empty-state-title" data-i18n="noForecast">Sin datos de predicción</div></div>'; }); } async function refresh() { try { const s = await (await fetch('/api/v1/status')).json(); const y = await (await fetch('/api/v1/system')).json(); document.getElementById('sysStatus').textContent = s.station || 'SEMA'; document.getElementById('uptime').textContent = fmtTime(s.uptime_s || 0); document.getElementById('freeHeap').textContent = (s.free_heap / 1024).toFixed(0) + ' KB'; document.getElementById('sensorCount').textContent = (s.sensors?.online || 0) + ' / ' + (s.sensors?.total || 0); const foot = document.getElementById('foot'); if (foot) foot.textContent = (s.name || 'SEMA') + ' — v' + (s.firmware || '—') + ' — ' + (y.board || '—'); } catch (e) { const foot = document.getElementById('foot'); if (foot) foot.textContent = 'Sin conexión'; } try { const r = await (await fetch('/api/v1/sensors')).json(); renderSensors(r); } catch (e) {} try { const d = await (await fetch('/api/v1/diagnostics')).json(); document.getElementById('mdnsStatus').textContent = d.mdns_started ? 'Activo' : 'Inactivo'; document.getElementById('healthStatus').textContent = d.health || '—'; document.getElementById('eventsCount').textContent = d.events?.length || 0; document.getElementById('fwVersion').textContent = d.firmware || '—'; } catch (e) {} } async function boot() { await refresh(); setInterval(refresh, 5000); loadForecast(); setInterval(loadForecast, 60000); } if (!window.SEMA_AUTH) { document.getElementById('mainNav').style.display = 'none'; document.getElementById('publicBar').style.display = 'flex'; } boot();</script></body></html>
+  const healthyIds = new Set(cat.filter(c =>c.healthy).map(c => c.id)); const items = ms.filter(m => healthyIds.has(m.sensor_id) || m.sensor_id === 'DERIVED'); const el = document.getElementById('sensorCards'); if (!items.length) { el.innerHTML = '<div class="empty-state"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="1.5"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><circle cx="12" cy="12" r="3"/></svg><div class="empty-state-title" data-i18n="noSensors">Sin sensores conectados</div></div>'; return; } el.innerHTML = items.map(m => { const src = (m.sensor_id === 'DERIVED') ? 'derivado' : m.sensor_id; const qualityClass = (m.quality === 'VALID') ? 'valid' : (m.quality === 'INVALID' ? 'invalid' : 'stale'); return '<div class="sensor-card"><div class="sensor-card-header"><span class="sensor-card-label">' + measLabel(m.measurement) + '</span><span class="sensor-card-source">' + src + '</span></div><div class="sensor-card-value">' + fmtVal(m.value) + '<span class="sensor-card-unit">' + m.unit + '</span></div><span class="sensor-card-quality ' + qualityClass + '">' + (m.quality || '—') + '</span></div>'; }).join(''); } function loadForecast() { const el = document.getElementById('forecastList'); fetch('/api/v1/forecast').then(r => r.json()).then(d => { const preds = d.predictions || []; if (!preds.length) { el.innerHTML = '<div class="empty-state"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h9l1-8z"/></svg><div class="empty-state-title" data-i18n="noForecast">Aún no hay datos suficientes para predicción</div></div>'; return; } el.innerHTML = preds.map(p => { const hs = (p.horizons || []).map(hz => { const v = hz.available ? fmtVal(hz.value) : '—'; const c = hz.available ? Math.round(hz.confidence * 100) + '%' : '—'; return '<div class="forecast-row"><span class="forecast-time">+' + hz.hours + 'h</span><span class="forecast-value">' + v + '</span><span class="forecast-conf">' + c + '</span></div>'; }).join(''); return '<div class="forecast-card"><div class="forecast-card-header"><span class="forecast-card-title">' + measLabel(p.measurement) + '</span></div>' + hs + '</div>'; }).join(''); }).catch(() => { el.innerHTML = '<div class="empty-state"><svg fill="none" stroke stroke="currentColor" viewBox="0 0 24 24"-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h9l1-8z"/></svg><div class="empty-state-title" data-i18n="noForecast">Sin datos de predicción</div></div>'; }); } async function refresh() { try { const s = await (await fetch('/api/v1/status')).json(); const y = await (await fetch('/api/v1/system')).json(); document.getElementById('sysStatus').textContent = s.station || 'ESP32-Base'; document.getElementById('uptime').textContent = fmtTime(s.uptime_s || 0); document.getElementById('freeHeap').textContent = (s.free_heap / 1024).toFixed(0) + ' KB'; document.getElementById('sensorCount').textContent = (s.sensors?.online || 0) + ' / ' + (s.sensors?.total || 0); const foot = document.getElementById('foot'); if (foot) foot.textContent = (s.name || 'ESP32-Base') + ' — v' + (s.firmware || '—') + ' — ' + (y.board || '—'); } catch (e) { const foot = document.getElementById('foot'); if (foot) foot.textContent = 'Sin conexión'; } try { const r = await (await fetch('/api/v1/sensors')).json(); renderSensors(r); } catch (e) {} try { const d = await (await fetch('/api/v1/diagnostics')).json(); document.getElementById('mdnsStatus').textContent = d.mdns_started ? 'Activo' : 'Inactivo'; document.getElementById('healthStatus').textContent = d.health || '—'; document.getElementById('eventsCount').textContent = d.events?.length || 0; document.getElementById('fwVersion').textContent = d.firmware || '—'; } catch (e) {} } async function boot() { await refresh(); setInterval(refresh, 5000); loadForecast(); setInterval(loadForecast, 60000); } if (!window.BASE_AUTH) { document.getElementById('mainNav').style.display = 'none'; document.getElementById('publicBar').style.display = 'flex'; } boot();</script></body></html>
 )html";
   String html = kIndexHtml;
-  html.replace("<script>", String("<script>window.SEMA_AUTH=") + (authed ? "true" : "false") + ";");
+  html.replace("<script>", String("<script>window.BASE_AUTH=") + (authed ? "true" : "false") + ";");
   html.replace("__MEAS_LABELS__",
                coreHooks().measurementLabelsJson
                    ? coreHooks().measurementLabelsJson()
@@ -422,9 +422,9 @@ function uiModal(title,msg,buttons){
   });
   m.classList.add('open');
 }
-function uiAlert(msg){uiModal('SEMA',msg,[{t:'Aceptar',ok:null,sec:true}])}
-function uiConfirm(msg,onOk){uiModal('SEMA',msg,[{t:'Cancelar',ok:null,sec:true},{t:'Aceptar',ok:onOk}])}
-document.addEventListener('DOMContentLoaded',function(){let l='es';try{l=localStorage.getItem('sema_lang')||'es'}catch(e){}applyLang(l)});
+function uiAlert(msg){uiModal('ESP32-Base',msg,[{t:'Aceptar',ok:null,sec:true}])}
+function uiConfirm(msg,onOk){uiModal('ESP32-Base',msg,[{t:'Cancelar',ok:null,sec:true},{t:'Aceptar',ok:onOk}])}
+document.addEventListener('DOMContentLoaded',function(){let l='es';try{l=localStorage.getItem('base_lang')||'es'}catch(e){}applyLang(l)});
 </script>
 )html";
 
@@ -433,7 +433,7 @@ void serveAuthedPage(WebServer& srv, bool authed, const String& body) {
     srv.send(200, "text/html", kLoginHtml);
     return;
   }
-  String html = String("<!DOCTYPE html><html lang=\"es\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>SEMA</title>") +
+  String html = String("<!DOCTYPE html><html lang=\"es\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>ESP32-Base</title>") +
                 String(kBaseCss) + "</head><body>" + String(kNav) + String(kThemeJs) + String(kI18nJs) +
                 "<div class=\"wrap\">" + body + "</div></body></html>";
   srv.send(200, "text/html", html);
@@ -676,7 +676,7 @@ async function load(){try{const s=await(await fetch('/api/v1/status')).json();do
 async function saveNtp(){try{const r=await fetch('/api/v1/config/system',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({timezone:document.getElementById('cfg_timezone').value,ntp_server:getNtp()})});uiAlert(r.ok?'Guardado':'Error')}catch(e){uiAlert('Error de red')}}
 async function saveGeneral(){const lang=document.getElementById('cfg_lang').value;try{const r=await fetch('/api/v1/config/system',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({units:document.getElementById('cfg_units').value,lang:lang})});applyLang(lang);uiAlert(r.ok?'Guardado':'Error')}catch(e){uiAlert('Error de red')}}
 async function saveStorage(){try{const r=await fetch('/api/v1/config/system',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sd_enabled:document.getElementById('cfg_sd').checked})});uiAlert(r.ok?'Guardado (reiniciá para aplicar)':'Error')}catch(e){uiAlert('Error de red')}}
-async function checkUpdate(){document.getElementById('upd').textContent='Comprobando…';try{const r=await(await fetch('/api/v1/update/check')).json();if(r.update){document.getElementById('upd').innerHTML='Hay una nueva versión: <b>'+r.latest+'</b> (actual '+r.current+'). <a href="'+(r.url||'https://github.com/AlessandroKlein/SEMA/releases')+'" target="_blank">Ver release</a>'}else if(r.latest){document.getElementById('upd').textContent='Estás al día (v'+r.current+')'}else{document.getElementById('upd').textContent='No se pudo consultar GitHub'}}catch(e){document.getElementById('upd').textContent='Error al comprobar'}}
+async function checkUpdate(){document.getElementById('upd').textContent='Comprobando…';try{const r=await(await fetch('/api/v1/update/check')).json();if(r.update){document.getElementById('upd').innerHTML='Hay una nueva versión: <b>'+r.latest+'</b> (actual '+r.current+'). <a href="'+(r.url||'https://github.com/AlessandroKlein/ESP32-Base/releases')+'" target="_blank">Ver release</a>'}else if(r.latest){document.getElementById('upd').textContent='Estás al día (v'+r.current+')'}else{document.getElementById('upd').textContent='No se pudo consultar GitHub'}}catch(e){document.getElementById('upd').textContent='Error al comprobar'}}
 function doOta(){const f=document.getElementById('fwfile').files[0];if(!f)return uiAlert('Elegí un archivo .bin');uiConfirm('¿Actualizar con '+f.name+'?',()=>{const bar=document.getElementById('otaBar'),fill=document.getElementById('otaFill'),msg=document.getElementById('otaMsg');bar.style.display='block';msg.textContent='Subiendo…';const fd=new FormData();fd.append('firmware',f);const xhr=new XMLHttpRequest();xhr.open('POST','/api/v1/ota');xhr.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(e.loaded/e.total*100);fill.style.width=p+'%';msg.textContent='Subiendo '+p+'%'}};xhr.onload=()=>{fill.style.width='100%';msg.textContent='Flasheado. Reiniciando…';setTimeout(()=>location.href='/',12000)};xhr.onerror=()=>{msg.textContent='Error al subir'};xhr.send(fd)})}
 async function doRestart(){uiConfirm('¿Reiniciar?',async()=>{try{await fetch('/api/v1/restart',{method:'POST'});uiAlert('Reiniciando…')}catch(e){}})}
 load();
@@ -1150,13 +1150,13 @@ bool HttpServer::webAuthed() {
 }
 
 bool HttpServer::pinsLocked() const {
-  // Los pines solo se editan en la variante PCB (SEMA_PINS_FROM_FILE=1) o cuando
+  // Los pines solo se editan en la variante PCB (BASE_PINS_FROM_FILE=1) o cuando
   // WiFi está habilitado y en modo STA (operando). En modo AP o si WiFi está
   // completamente deshabilitado, los pines son editables.
-  if (SEMA_PINS_FROM_FILE != 0) {
+  if (BASE_PINS_FROM_FILE != 0) {
     return true;  // variante PCB: pines fijos
   }
-  // Si WiFi no está inicializado (deshabilitado por flag SEMA_USE_WEB=0), permitir edición
+  // Si WiFi no está inicializado (deshabilitado por flag BASE_USE_WEB=0), permitir edición
   if (!core_->wifi().isInitialized()) {
     return false;
   }
@@ -1224,7 +1224,7 @@ void HttpServer::onStatus() {
   DynamicJsonDocument doc(256);
   doc["station"] = core_->config().get().station.id;
   doc["name"] = core_->config().get().station.name;
-  doc["firmware"] = SEMA_FW_VERSION;
+  doc["firmware"] = BASE_FW_VERSION;
   doc["uptime_s"] = millis() / 1000;
   String out;
   serializeJson(doc, out);
@@ -1313,8 +1313,8 @@ void HttpServer::onBackup() {
     server_.send(401, "application/json", "{\"error\":\"unauthorized\"}");
     return;
   }
-  // Respaldo autodescriptivo: configuración completa + metadatos (D-0044/D-0046).
-  // Los campos "backup_*"/"firmware"/"timestamp" se ignoran al restaurar.
+  // Self-describing backup: full config + metadata (D-0044/D-0046).
+  // "backup_*"/"firmware"/"timestamp" fields are ignored on restore.
   String cfg;
   if (!core_->config().toJson(cfg)) {
     server_.send(500, "application/json", "{\"error\":\"serialization failed\"}");
@@ -1325,9 +1325,9 @@ void HttpServer::onBackup() {
     server_.send(500, "application/json", "{\"error\":\"internal\"}");
     return;
   }
-  doc["backup_format"] = "sema-backup";
+  doc["backup_format"] = "base-backup";
   doc["backup_version"] = 1;
-  doc["firmware"] = SEMA_FW_VERSION;
+  doc["firmware"] = BASE_FW_VERSION;
   doc["timestamp"] = millis() / 1000;
   String out;
   serializeJson(doc, out);
@@ -1338,33 +1338,33 @@ void HttpServer::onSystem() {
   DynamicJsonDocument doc(2048);
   doc["id"] = core_->config().get().station.id;
   doc["name"] = core_->config().get().station.name;
-  doc["firmware"] = SEMA_FW_VERSION;
-  doc["hw"] = SEMA_HW_VERSION;
-  doc["config_schema"] = SEMA_CONFIG_SCHEMA_VERSION;
-  doc["protocol"] = SEMA_PROTOCOL_VERSION;
-  doc["board"] = SEMA_BOARD_ID;
-  doc["flash_mb"] = SEMA_FLASH_MB;
-  doc["pins_from_file"] = (SEMA_PINS_FROM_FILE != 0);
+  doc["firmware"] = BASE_FW_VERSION;
+  doc["hw"] = BASE_HW_VERSION;
+  doc["config_schema"] = BASE_CONFIG_SCHEMA_VERSION;
+  doc["protocol"] = BASE_PROTOCOL_VERSION;
+  doc["board"] = BASE_BOARD_ID;
+  doc["flash_mb"] = BASE_FLASH_MB;
+  doc["pins_from_file"] = (BASE_PINS_FROM_FILE != 0);
   doc["ap_mode"] = core_->wifi().isAp();
-  doc["demo"] = (SEMA_DEMO != 0);
-  doc["native_eth"] = (SEMA_NATIVE_ETH != 0);
-  doc["spi_sck"] = SEMA_SPI_SCK;
-  doc["spi_miso"] = SEMA_SPI_MISO;
-  doc["spi_mosi"] = SEMA_SPI_MOSI;
-  doc["sd_cs"] = SEMA_PIN_SD_CS;
+  doc["demo"] = (BASE_DEMO != 0);
+  doc["native_eth"] = (BASE_NATIVE_ETH != 0);
+  doc["spi_sck"] = BASE_SPI_SCK;
+  doc["spi_miso"] = BASE_SPI_MISO;
+  doc["spi_mosi"] = BASE_SPI_MOSI;
+  doc["sd_cs"] = BASE_PIN_SD_CS;
   doc["sd_enabled"] = core_->config().get().storage.sdEnabled;
   doc["history_available"] = core_->history().sdEnabled();
-  doc["shift_enabled"] = (SEMA_USE_SHIFT != 0);
-  doc["mcp23s17_enabled"] = (SEMA_USE_MCP23S17 != 0);
-  doc["pca9685_enabled"] = (SEMA_USE_PCA9685 != 0);
-  doc["pcf8574_enabled"] = (SEMA_USE_PCF8574 != 0);
-  doc["sc16is752_enabled"] = (SEMA_USE_SC16IS752 != 0);
-  doc["sc18is602b_enabled"] = (SEMA_USE_SC18IS602B != 0);
-  doc["tca9548a_enabled"] = (SEMA_USE_TCA9548A != 0);
-  doc["ads1115_enabled"] = (SEMA_USE_ADS1115 != 0);
-  doc["modbus_tcp_enabled"] = (SEMA_USE_MODBUS_TCP != 0);
-  doc["bacnet_enabled"] = (SEMA_USE_BACNET != 0);
-  doc["mesh_enabled"] = (SEMA_USE_MESH_ESPNOW != 0);
+  doc["shift_enabled"] = (BASE_USE_SHIFT != 0);
+  doc["mcp23s17_enabled"] = (BASE_USE_MCP23S17 != 0);
+  doc["pca9685_enabled"] = (BASE_USE_PCA9685 != 0);
+  doc["pcf8574_enabled"] = (BASE_USE_PCF8574 != 0);
+  doc["sc16is752_enabled"] = (BASE_USE_SC16IS752 != 0);
+  doc["sc18is602b_enabled"] = (BASE_USE_SC18IS602B != 0);
+  doc["tca9548a_enabled"] = (BASE_USE_TCA9548A != 0);
+  doc["ads1115_enabled"] = (BASE_USE_ADS1115 != 0);
+  doc["modbus_tcp_enabled"] = (BASE_USE_MODBUS_TCP != 0);
+  doc["bacnet_enabled"] = (BASE_USE_BACNET != 0);
+  doc["mesh_enabled"] = (BASE_USE_MESH_ESPNOW != 0);
   doc["esp_temp"] = temperatureRead() - 10.0f;  // corrección aproximada del sensor interno
   doc["restart_count"] = core_->restartCount();
   doc["reset_reason"] = esp_reset_reason();
@@ -1375,21 +1375,21 @@ void HttpServer::onSystem() {
   // Pines reservados por el hardware (no disponibles para sensores/salidas).
   JsonArray reserved = doc.createNestedArray("reserved_pins");
   // Bus SPI (SCK/MISO/MOSI) — dedicados al bus, no disponibles como GPIO.
-  reserved.add(SEMA_SPI_SCK);
-  reserved.add(SEMA_SPI_MISO);
-  reserved.add(SEMA_SPI_MOSI);
-#if SEMA_NATIVE_ETH && SEMA_USE_ETHERNET
+  reserved.add(BASE_SPI_SCK);
+  reserved.add(BASE_SPI_MISO);
+  reserved.add(BASE_SPI_MOSI);
+#if BASE_NATIVE_ETH && BASE_USE_ETHERNET
   // Ethernet RMII — reservados solo si Ethernet nativo está habilitado.
   if (core_->config().get().ethernet.enabled) {
-    const uint8_t rp[] = {SEMA_PIN_ETH_MDC, SEMA_PIN_ETH_MDIO, SEMA_PIN_ETH_TXD0,
-                          SEMA_PIN_ETH_TXD1, SEMA_PIN_ETH_TX_EN, SEMA_PIN_ETH_RXD0,
-                          SEMA_PIN_ETH_RXD1, SEMA_PIN_ETH_CRS_DV, SEMA_PIN_ETH_RX_ER,
-                          SEMA_PIN_ETH_REF_CLK};
+    const uint8_t rp[] = {BASE_PIN_ETH_MDC, BASE_PIN_ETH_MDIO, BASE_PIN_ETH_TXD0,
+                          BASE_PIN_ETH_TXD1, BASE_PIN_ETH_TX_EN, BASE_PIN_ETH_RXD0,
+                          BASE_PIN_ETH_RXD1, BASE_PIN_ETH_CRS_DV, BASE_PIN_ETH_RX_ER,
+                          BASE_PIN_ETH_REF_CLK};
     for (uint8_t p : rp) reserved.add(p);
   }
 #endif
   doc["firmware_file"] =
-      String("sema_") + SEMA_FW_VERSION + "_" + SEMA_BOARD_ID + ".bin";
+      String("base_") + BASE_FW_VERSION + "_" + BASE_BOARD_ID + ".bin";
   String out;
   serializeJson(doc, out);
   server_.send(200, "application/json", out);
@@ -1646,7 +1646,7 @@ void HttpServer::onConfigIo() {
       next.ads1115.channels[i] = ad[i] | 0;
     }
   }
-#if SEMA_USE_SHIFT
+#if BASE_USE_SHIFT
   if (!pinsLocked && doc.containsKey("shift_registers")) {
     next.shiftRegisters.clear();
     JsonArray sr = doc["shift_registers"].as<JsonArray>();
@@ -1691,28 +1691,28 @@ void HttpServer::onConfigIo() {
   }
   core_->applyGpio();
   core_->applyShift();
-#if SEMA_USE_MCP23S17
+#if BASE_USE_MCP23S17
   core_->applyMcp23s17();
 #endif
-#if SEMA_USE_PCA9685
+#if BASE_USE_PCA9685
   core_->applyPca9685();
 #endif
-#if SEMA_USE_PCF8574
+#if BASE_USE_PCF8574
   core_->applyPcf8574();
 #endif
-#if SEMA_USE_SC16IS752
+#if BASE_USE_SC16IS752
   core_->applySc16is752();
 #endif
-#if SEMA_USE_SC18IS602B
+#if BASE_USE_SC18IS602B
   core_->applySc18is602b();
 #endif
-#if SEMA_USE_MAX14830
+#if BASE_USE_MAX14830
   core_->applyMax14830();
 #endif
-#if SEMA_USE_TCA9548A
+#if BASE_USE_TCA9548A
   core_->applyTca9548a();
 #endif
-#if SEMA_USE_ADS1115
+#if BASE_USE_ADS1115
   core_->applyAds1115();
 #endif
   server_.send(200, "application/json", "{\"ok\":true}");
@@ -1948,14 +1948,14 @@ void HttpServer::onUpdateCheck() {
     return;
   }
   DynamicJsonDocument resp(512);
-  resp["current"] = SEMA_FW_VERSION;
+  resp["current"] = BASE_FW_VERSION;
   resp["latest"] = "";
   resp["update"] = false;
   resp["update_channel"] = core_->config().get().system.updateChannel;
   HTTPClient http;
   WiFiClientSecure client;
-  client.setInsecure();  // solo para leer la versión; el OTA real usa X-SHA256
-  if (http.begin(client, "https://raw.githubusercontent.com/AlessandroKlein/SEMA/refs/heads/main/firmware_manifest.json")) {
+  client.setInsecure();  // only for reading version; real OTA uses X-SHA256
+  if (http.begin(client, "https://raw.githubusercontent.com/AlessandroKlein/ESP32-Base/refs/heads/main/firmware_manifest.json")) {
     http.setTimeout(8000);
     const int code = http.GET();
     if (code == 200) {
@@ -1963,8 +1963,8 @@ void HttpServer::onUpdateCheck() {
       if (!deserializeJson(doc, http.getString())) {
         const String ver = doc["version"] | "";
         resp["latest"] = ver;
-        resp["update"] = (ver.length() > 0 && ver != String(SEMA_FW_VERSION));
-        resp["url"] = String("https://github.com/AlessandroKlein/SEMA/releases/tag/v") + ver;
+        resp["update"] = (ver.length() > 0 && ver != String(BASE_FW_VERSION));
+        resp["url"] = String("https://github.com/AlessandroKlein/ESP32-Base/releases/tag/v") + ver;
       }
     }
     http.end();
@@ -2003,28 +2003,28 @@ void HttpServer::onConfigPut() {
     core_->applyGpio();
     core_->applyPublishers();
     core_->applyShift();
-#if SEMA_USE_MODBUS
+#if BASE_USE_MODBUS
     core_->applyModbus();
 #endif
-#if SEMA_USE_CAN
+#if BASE_USE_CAN
     core_->applyCan();
 #endif
-#if SEMA_USE_MODBUS_TCP
+#if BASE_USE_MODBUS_TCP
     core_->applyModbusTcp();
 #endif
-#if SEMA_USE_BACNET
+#if BASE_USE_BACNET
     core_->applyBacnet();
 #endif
-#if SEMA_USE_MESH_ESPNOW
+#if BASE_USE_MESH_ESPNOW
     core_->applyMesh();
 #endif
-#if SEMA_USE_LORA
+#if BASE_USE_LORA
     core_->applyLora();
 #endif
-#if SEMA_USE_ZIGBEE
+#if BASE_USE_ZIGBEE
     core_->applyZigbee();
 #endif
-#if SEMA_USE_ETHERNET
+#if BASE_USE_ETHERNET
     core_->applyEthernet();
 #endif
     server_.send(200, "application/json", "{\"ok\":true}");
@@ -2417,9 +2417,9 @@ void HttpServer::onOtaGetBinary() {
   }
   server_.sendHeader("Content-Length", String(contentLength));
   server_.sendHeader("Content-Type", "application/octet-stream");
-  server_.sendHeader("Content-Disposition", "attachment; filename=\"sema_" + String(SEMA_FW_VERSION) + "_" + SEMA_BOARD_ID + ".bin\"");
+  server_.sendHeader("Content-Disposition", "attachment; filename=\"base_" + String(BASE_FW_VERSION) + "_" + BASE_BOARD_ID + ".bin\"");
   
-  // Calcular SHA-256 del rango si se solicita
+  // Calculate SHA-256 of range if requested
   String expectedSha = "";
   if (server_.hasArg("sha256")) {
     expectedSha = server_.arg("sha256");
@@ -2428,7 +2428,7 @@ void HttpServer::onOtaGetBinary() {
   server_.setContentLength(contentLength);
   server_.send(200, "application/octet-stream", "");
   
-  // Stream del firmware desde flash
+  // Stream firmware from flash
   uint8_t buffer[1024];
   size_t totalRead = 0;
   uint32_t address = running->address + rangeStart;
@@ -2445,7 +2445,7 @@ void HttpServer::onOtaGetBinary() {
 }
 
 // =============================================================================
-// OTA Check — consultar última release en GitHub
+// OTA Check — query latest release on GitHub
 // =============================================================================
 void HttpServer::onOtaCheck() {
   if (!webAuthed()) {
@@ -2455,10 +2455,10 @@ void HttpServer::onOtaCheck() {
   WiFiClientSecure client = createOtaClient();
   HTTPClient http;
   http.setTimeout(10000);
-  // Usar API de GitHub para obtener la última release
-  String url = "https://api.github.com/repos/AlessandroKlein/SEMA/releases/latest";
+  // Use GitHub API to get latest release
+  String url = "https://api.github.com/repos/AlessandroKlein/ESP32-Base/releases/latest";
   http.begin(client, url);
-  http.addHeader("User-Agent", "SEMA-OTA");
+  http.addHeader("User-Agent", "ESP32-Base-OTA");
   int code = http.GET();
   if (code != 200) {
     server_.send(502, "application/json", "{\"error\":\"github api failed\", \"code\":" + String(code) + "}");
@@ -2482,15 +2482,15 @@ void HttpServer::onOtaCheck() {
     String name = asset["name"] | "";
     if (name.endsWith("_esp32-wroom-w5500-4mb.bin") || name.endsWith("_esp32doit-devkit-v1.bin")) {
       firmwareUrl = asset["browser_download_url"] | "";
-      // El SHA-256 debería estar en el nombre del asset o en un asset separado
+      // SHA-256 should be in asset name or separate asset
       break;
     }
   }
   
   DynamicJsonDocument resp(1024);
-  resp["current_version"] = SEMA_FW_VERSION;
+  resp["current_version"] = BASE_FW_VERSION;
   resp["latest_version"] = latestVersion;
-  resp["update_available"] = (latestVersion != "" && latestVersion != "v" + String(SEMA_FW_VERSION));
+  resp["update_available"] = (latestVersion != "" && latestVersion != "v" + String(BASE_FW_VERSION));
   resp["html_url"] = htmlUrl;
   resp["firmware_url"] = firmwareUrl;
   resp["firmware_sha256"] = firmwareSha;
@@ -2609,7 +2609,7 @@ void HttpServer::onNetwork() {
   doc["connected"] = core_->wifi().connected();
   doc["ip"] = core_->wifi().localIP();
   doc["rssi"] = core_->wifi().rssi();
-#if SEMA_USE_ETHERNET
+#if BASE_USE_ETHERNET
   doc["ethernet"]["enabled"] = core_->ethernet().enabled();
   doc["ethernet"]["connected"] = core_->ethernet().connected();
   doc["ethernet"]["ip"] = core_->ethernet().localIP();
@@ -2630,8 +2630,8 @@ void HttpServer::onEnergy() {
 
 void HttpServer::onDiagnostics() {
   DynamicJsonDocument doc(1024);
-  doc["firmware"] = SEMA_FW_VERSION;
-  doc["hw"] = SEMA_HW_VERSION;
+  doc["firmware"] = BASE_FW_VERSION;
+  doc["hw"] = BASE_HW_VERSION;
   doc["uptime_s"] = millis() / 1000;
   doc["free_heap"] = ESP.getFreeHeap();
   doc["reset_reason"] = static_cast<int>(esp_reset_reason());
@@ -2643,7 +2643,7 @@ void HttpServer::onDiagnostics() {
   doc["modules"] = core_->modules().count();
   doc["events"] = core_->eventLog().events().size();
 
-  doc.createNestedArray("i2c_devices");  // inyectado por el dominio vía hook si aplica
+  doc.createNestedArray("i2c_devices");  // injected by domain via hook if applicable
 
   String out;
   serializeJson(doc, out);
@@ -2735,7 +2735,7 @@ void HttpServer::onHistory() {
   }
   const String format = server_.hasArg("format") ? server_.arg("format") : "json";
 
-#if SEMA_DEMO
+#if BASE_DEMO
   // Histórico ficticio para las gráficas en modo demo.
   {
     const uint32_t now = nowEpoch();
@@ -2908,7 +2908,7 @@ void HttpServer::onShiftWrite() {
   server_.send(200, "application/json", "{\"ok\":true}");
 }
 
-#if SEMA_USE_MCP23S17
+#if BASE_USE_MCP23S17
 void HttpServer::onMcp23s17() {
   DynamicJsonDocument doc(1024);
   JsonArray arr = doc.createNestedArray("pins");
@@ -2945,7 +2945,7 @@ void HttpServer::onMcp23s17Write() {
 }
 #endif
 
-#if SEMA_USE_PCA9685
+#if BASE_USE_PCA9685
 void HttpServer::onPca9685() {
   DynamicJsonDocument doc(1024);
   JsonArray arr = doc.createNestedArray("channels");
@@ -2980,7 +2980,7 @@ void HttpServer::onPca9685Write() {
 }
 #endif
 
-#if SEMA_USE_PCF8574
+#if BASE_USE_PCF8574
 void HttpServer::onPcf8574() {
   DynamicJsonDocument doc(1024);
   JsonArray arr = doc.createNestedArray("pins");
@@ -3019,7 +3019,7 @@ void HttpServer::onPcf8574Write() {
 }
 #endif
 
-#if SEMA_USE_SC16IS752
+#if BASE_USE_SC16IS752
 void HttpServer::onSc16is752() {
   DynamicJsonDocument doc(512);
   doc["ready"] = core_->sc16is752().ready();
@@ -3061,7 +3061,7 @@ void HttpServer::onSc16is752Write() {
 }
 #endif
 
-#if SEMA_USE_SC18IS602B
+#if BASE_USE_SC18IS602B
 void HttpServer::onSc18is602b() {
   DynamicJsonDocument doc(512);
   doc["ready"] = core_->sc18is602b().ready();
@@ -3099,7 +3099,7 @@ void HttpServer::onSc18is602bWrite() {
 }
 #endif
 
-#if SEMA_USE_TCA9548A
+#if BASE_USE_TCA9548A
 void HttpServer::onTca9548a() {
   DynamicJsonDocument doc(512);
   doc["ready"] = core_->tca9548a().ready();
@@ -3130,7 +3130,7 @@ void HttpServer::onTca9548aWrite() {
 }
 #endif
 
-#if SEMA_USE_ADS1115
+#if BASE_USE_ADS1115
 void HttpServer::onAds1115() {
   DynamicJsonDocument doc(512);
   doc["ready"] = core_->ads1115().ready();
@@ -3167,7 +3167,7 @@ void HttpServer::onAds1115Write() {
 }
 #endif
 
-#if SEMA_USE_MODBUS
+#if BASE_USE_MODBUS
 void HttpServer::onModbus() {
   const uint8_t result = core_->modbus().read();
   DynamicJsonDocument doc(1024);
@@ -3183,7 +3183,7 @@ void HttpServer::onModbus() {
 }
 #endif
 
-#if SEMA_USE_MODBUS_TCP
+#if BASE_USE_MODBUS_TCP
 void HttpServer::onModbusTcp() {
   DynamicJsonDocument doc(512);
   doc["ready"] = core_->modbusTcp().ready();
@@ -3198,7 +3198,7 @@ void HttpServer::onModbusTcp() {
 }
 #endif
 
-#if SEMA_USE_BACNET
+#if BASE_USE_BACNET
 void HttpServer::onBacnet() {
   DynamicJsonDocument doc(512);
   doc["ready"] = core_->bacnet().ready();
@@ -3214,7 +3214,7 @@ void HttpServer::onBacnet() {
 }
 #endif
 
-#if SEMA_USE_MESH_ESPNOW
+#if BASE_USE_MESH_ESPNOW
 void HttpServer::onMesh() {
   DynamicJsonDocument doc(512);
   core_->mesh().statusJson(doc);
@@ -3224,7 +3224,7 @@ void HttpServer::onMesh() {
 }
 #endif
 
-#if SEMA_USE_CAN
+#if BASE_USE_CAN
 void HttpServer::onCan() {
   uint32_t id = 0;
   uint8_t dlc = 0;
@@ -3277,7 +3277,7 @@ void HttpServer::onCanWrite() {
 }
 #endif
 
-#if SEMA_USE_LORA
+#if BASE_USE_LORA
 void HttpServer::onLora() {
   uint8_t buf[64] = {0};
   const uint8_t n = core_->lora().receive(buf, sizeof(buf));
@@ -3323,7 +3323,7 @@ void HttpServer::onLoraWrite() {
 }
 #endif
 
-#if SEMA_USE_ZIGBEE
+#if BASE_USE_ZIGBEE
 void HttpServer::onZigbee() {
   uint8_t buf[128] = {0};
   uint8_t len = 0;
@@ -3395,4 +3395,4 @@ const char* otaStateName(esp_ota_img_states_t state) {
 
 }  // namespace base
 
-#endif  // SEMA_USE_WEB
+#endif  // BASE_USE_WEB

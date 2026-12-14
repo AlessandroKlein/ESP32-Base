@@ -5,7 +5,7 @@
 #include "core/Capability.hpp"
 
 // =============================================================================
-// SEMA — Capability Manager
+// ESP32-Base — Capability Manager
 // =============================================================================
 // Punto único de consulta de capacidades (D-0016). La UI y los módulos preguntan
 // antes de mostrar o ejecutar una función dependiente del hardware.

@@ -8,7 +8,7 @@
 #include "core/sensors/Sensor.hpp"
 
 // =============================================================================
-// SEMA — Sensor Manager (semilla del Sensor Engine)
+// ESP32-Base — Sensor Manager (semilla del Sensor Engine)
 // =============================================================================
 // D-0007 / D-0029 / DESIGN-SYSTEM §105. Registra drivers y orquesta la lectura
 // periódica produciendo el conjunto de mediciones canónicas.

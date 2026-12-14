@@ -5,7 +5,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Gestor del TCA9548A (mux I²C de 8 canales)
+// ESP32-Base — Gestor del TCA9548A (mux I²C de 8 canales)
 // =============================================================================
 // Multiplexa un bus I²C en 8 buses independientes. Permite conectar varios
 // dispositivos con la misma dirección I²C (p.ej. varios ADS1115 a 0x48) y

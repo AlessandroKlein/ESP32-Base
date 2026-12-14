@@ -5,7 +5,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Gestor del ADS1115 (ADC 16-bit de 4 canales por I²C)
+// ESP32-Base — Gestor del ADS1115 (ADC 16-bit de 4 canales por I²C)
 // =============================================================================
 // ADC de precisión (4 entradas analógicas A0-A3, 16 bits). Útil para sensores
 // analógicos (humedad de suelo, presión, intensidad de luz) con mayor

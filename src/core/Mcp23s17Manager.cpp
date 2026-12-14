@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_MCP23S17
+#if BASE_USE_MCP23S17
 #include <Arduino.h>
 #include <SPI.h>
 #include <Adafruit_MCP23X17.h>
@@ -55,4 +55,4 @@ int Mcp23s17Manager::digitalRead(uint8_t pin) const {
 }
 
 }  // namespace base
-#endif  // SEMA_USE_MCP23S17
+#endif  // BASE_USE_MCP23S17

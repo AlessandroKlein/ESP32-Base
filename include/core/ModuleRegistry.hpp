@@ -6,7 +6,7 @@
 #include "core/Module.hpp"
 
 // =============================================================================
-// SEMA — Registro de módulos
+// ESP32-Base — Registro de módulos
 // =============================================================================
 // DESIGN-SYSTEM.md §8 y §105. Descubre, registra y conduce el ciclo de vida de
 // los módulos (instalar → configurar → habilitar → arrancar).

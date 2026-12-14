@@ -5,7 +5,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Gestor del PCF8574/PCF8575 (expansor GPIO por I²C, 8/16 pines)
+// ESP32-Base — Gestor del PCF8574/PCF8575 (expansor GPIO por I²C, 8/16 pines)
 // =============================================================================
 // PCF8574 = 8 pines; PCF8575 = 16 pines. Son cuasi-bidireccionales: para leer
 // un pin hay que dejarlo en alto (pinMode INPUT lo hace).

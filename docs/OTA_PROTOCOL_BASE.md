@@ -1,7 +1,7 @@
 # OTA PROTOCOL BASE — Protocolo de Actualización ESP32-Base
 
 > **Versión:** 1.0 | **Fecha:** 2026-12-12 | **Estado:** Base para proyectos derivados
-> **Origen:** SEMA `docs/OTA-y-Actualizacion.md`
+> **Origen:** ESP32-Base `docs/OTA-y-Actualizacion.md`
 
 ---
 

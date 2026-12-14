@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_MODBUS
+#if BASE_USE_MODBUS
 #include <Arduino.h>
 #include <ModbusMaster.h>
 
@@ -10,7 +10,7 @@ namespace base {
 
 // Transceiver RS485 (ModbusTransceiver en ConfigManager.hpp): todos son
 // half-duplex con DE/RE activo-alto y comparten el mismo control de DE/RE
-// (SEMA_PIN_MODBUS_DERE). La única diferencia práctica es el aislamiento
+// (BASE_PIN_MODBUS_DERE). La única diferencia práctica es el aislamiento
 // galvánico — TD501D485H y ADM2483BRWZ aíslan el bus; MAX3485ED y SN65HVD75DR
 // no. La selección es por tanto informativa: no cambia el código del bus.
 
@@ -66,4 +66,4 @@ uint8_t ModbusManager::read() {
 }
 
 }  // namespace base
-#endif  // SEMA_USE_MODBUS
+#endif  // BASE_USE_MODBUS

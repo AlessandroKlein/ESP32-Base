@@ -6,7 +6,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Gestor del SC16IS752 (UART dual por I²C, 2 puertos)
+// ESP32-Base — Gestor del SC16IS752 (UART dual por I²C, 2 puertos)
 // =============================================================================
 // Convierte el bus I²C en dos UARTs independientes (canal A y B). Útil para
 // conectar periféricos serie (RS232/RS485, GPS, terminales) sin consumir los

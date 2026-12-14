@@ -4,7 +4,7 @@
 #include <cstdint>
 
 // =============================================================================
-// SEMA — Regla de alarma
+// ESP32-Base — Regla de alarma
 // =============================================================================
 // D-0059 / README §63, §87. Operadores básicos de comparación sobre un canal.
 

@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_ZIGBEE
+#if BASE_USE_ZIGBEE
 #include <Arduino.h>
 #include <string.h>
 
@@ -125,4 +125,4 @@ void ZigbeeManager::takeMessage(uint8_t* out, uint8_t maxLen, uint8_t& len) {
 }
 
 }  // namespace base
-#endif  // SEMA_USE_ZIGBEE
+#endif  // BASE_USE_ZIGBEE

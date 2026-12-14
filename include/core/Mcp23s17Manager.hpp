@@ -5,7 +5,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Gestor del MCP23S17 (expansor GPIO por SPI, 16 pines)
+// ESP32-Base — Gestor del MCP23S17 (expansor GPIO por SPI, 16 pines)
 // =============================================================================
 // Mismo rol que GpioManager (entradas/salidas digitales) pero por bus SPI en
 // lugar de I²C. El bus SPI debe estar ya inicializado (SemaCore lo hace una

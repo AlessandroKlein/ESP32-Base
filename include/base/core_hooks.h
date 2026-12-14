@@ -10,14 +10,14 @@
 #include "core/prediction/IForecast.hpp"
 
 // =============================================================================
-// ESP32-Base — Hooks de dominio
+// ESP32-Base — Domain Hooks
 // =============================================================================
-// La base es genérica. Los comportamientos específicos del dominio (SEMA u otro
-// proyecto) se inyectan aquí: catálogo de sensores, magnitudes derivadas,
-// pronóstico, etiquetas de medición y endpoints web de dominio.
+// The base is generic. Domain-specific behaviors (custom project, etc.) are
+// injected here: sensor catalog, derived measurements, forecast,
+// measurement labels, and domain web endpoints.
 //
-// El proyecto consumidor rellena estos punteros (p. ej. desde su `main.cpp` o un
-// archivo de glue de dominio) antes de llamar a SemaCore::setup().
+// The consumer project fills these pointers (e.g., from its `main.cpp` or a
+// domain glue file) before calling BaseCore::setup().
 
 namespace base {
 

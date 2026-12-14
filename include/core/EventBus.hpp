@@ -6,7 +6,7 @@
 #include <vector>
 
 // =============================================================================
-// SEMA — Event Bus tipado
+// ESP32-Base — Event Bus tipado
 // =============================================================================
 // D-0045 / D-0008. Desacopla módulos: varios suscriptores reaccionan al mismo
 // evento sin conocerse entre sí. Funciona entre tasks sin bloquear la adquisición.

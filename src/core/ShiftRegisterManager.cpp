@@ -12,8 +12,8 @@ void ShiftRegisterManager::apply(const std::vector<ShiftRegisterConfig>& cfg) {
     if (c.latchPin == 0) {
       continue;
     }
-    pinMode(SEMA_SPI_MOSI, c.type == "74HC165" ? INPUT : OUTPUT);
-    pinMode(SEMA_SPI_SCK, OUTPUT);
+    pinMode(BASE_SPI_MOSI, c.type == "74HC165" ? INPUT : OUTPUT);
+    pinMode(BASE_SPI_SCK, OUTPUT);
     pinMode(c.latchPin, OUTPUT);
   }
 }
@@ -38,7 +38,7 @@ void ShiftRegisterManager::writeByte(uint8_t value) {
       continue;
     }
     digitalWrite(c.latchPin, LOW);
-    shiftOut(SEMA_SPI_MOSI, SEMA_SPI_SCK, MSBFIRST, value);
+    shiftOut(BASE_SPI_MOSI, BASE_SPI_SCK, MSBFIRST, value);
     digitalWrite(c.latchPin, HIGH);
   }
 }
@@ -51,7 +51,7 @@ uint8_t ShiftRegisterManager::readByte() {
     digitalWrite(c.latchPin, LOW);  // SH/LD: carga en paralelo
     delayMicroseconds(5);
     digitalWrite(c.latchPin, HIGH);
-    return shiftIn(SEMA_SPI_MOSI, SEMA_SPI_SCK, MSBFIRST);
+    return shiftIn(BASE_SPI_MOSI, BASE_SPI_SCK, MSBFIRST);
   }
   return 0;
 }

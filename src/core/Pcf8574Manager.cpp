@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_PCF8574
+#if BASE_USE_PCF8574
 #include <Arduino.h>
 #include <Wire.h>
 #include <Adafruit_PCF8574.h>
@@ -53,4 +53,4 @@ int Pcf8574Manager::digitalRead(uint8_t pin) const {
 }
 
 }  // namespace base
-#endif  // SEMA_USE_PCF8574
+#endif  // BASE_USE_PCF8574

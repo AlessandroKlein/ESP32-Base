@@ -4,7 +4,7 @@
 #include <cstdint>
 
 // =============================================================================
-// SEMA — Modelo Canónico de Mediciones
+// ESP32-Base — Modelo Canónico de Mediciones
 // =============================================================================
 // D-0044 / D-0007 / D-0026 / D-0028. Una única representación de la medición
 // compartida por adquisición, storage, API y publishers (README.md §173).

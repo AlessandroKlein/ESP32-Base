@@ -5,7 +5,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — LoRa (SX1262) envío/recepción de paquetes
+// ESP32-Base — LoRa (SX1262) envío/recepción de paquetes
 // =============================================================================
 
 namespace base {

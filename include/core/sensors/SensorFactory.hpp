@@ -1,8 +1,8 @@
 // =============================================================================
 // ESP32-Base — Universal Sensor Factory
 // =============================================================================
-// Template para que proyectos dominio (SEMA, Invernadero, etc.) registren sus
-// sensores con validación compile-time y catálogo web automático.
+// Template for derived projects to register their sensors with compile-time
+// validation and automatic web catalog.
 // =============================================================================
 
 #pragma once

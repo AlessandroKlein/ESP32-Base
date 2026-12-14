@@ -1,7 +1,7 @@
 # UI GUIDELINES BASE — Guías de Interfaz ESP32-Base
 
 > **Versión:** 1.0 | **Fecha:** 2026-12-12 | **Estado:** Base para proyectos derivados
-> **Origen:** SEMA `docs/UI_GUIDELINES.md`
+> **Origen:** ESP32-Base `docs/UI_GUIDELINES.md`
 
 ---
 
@@ -102,10 +102,10 @@
 - **Rojo** (`--err`): inválido con mensaje `aria-describedby`
 - **Submit deshabilitado** hasta que todo válido
 
-### 5.3 Pin Config (cuando `SEMA_PINS_FROM_FILE=0`)
+### 5.3 Pin Config (cuando `BASE_PINS_FROM_FILE=0`)
 - **Selector visual** por interfaz (I2C, SPI, UART, ADC, PCNT, OneWire)
 - **Validación colisiones** en cliente + servidor (`#error` en compile-time)
-- **Solo pines válidos** mostrados según `SEMA_*_PINS` del `HwProfile.hpp`
+- **Solo pines válidos** mostrados según `BASE_*_PINS` del `HwProfile.hpp`
 
 ---
 

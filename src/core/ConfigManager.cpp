@@ -10,35 +10,35 @@ namespace base {
 static const char* kConfigKey = "config";
 static const char* kConfigFile = "/config.json";  // LittleFS: la config supera el límite de 4 KB de una entrada NVS
 
-// Si SEMA_PINS_FROM_FILE, fija los pines desde HwProfile.hpp (PCB) e ignora
+// Si BASE_PINS_FROM_FILE, fija los pines desde HwProfile.hpp (PCB) e ignora
 // los que vengan de la web.
 static void applyHwProfile(Config& c) {
-#if SEMA_PINS_FROM_FILE
-  c.can.txPin = SEMA_PIN_CAN_TX;
-  c.can.rxPin = SEMA_PIN_CAN_RX;
+#if BASE_PINS_FROM_FILE
+  c.can.txPin = BASE_PIN_CAN_TX;
+  c.can.rxPin = BASE_PIN_CAN_RX;
 
-  c.modbus.rxPin = SEMA_PIN_MODBUS_RX;
-  c.modbus.txPin = SEMA_PIN_MODBUS_TX;
-  c.modbus.deRePin = SEMA_PIN_MODBUS_DERE;
+  c.modbus.rxPin = BASE_PIN_MODBUS_RX;
+  c.modbus.txPin = BASE_PIN_MODBUS_TX;
+  c.modbus.deRePin = BASE_PIN_MODBUS_DERE;
 
-  c.zigbee.rxPin = SEMA_PIN_ZIGBEE_RX;
-  c.zigbee.txPin = SEMA_PIN_ZIGBEE_TX;
+  c.zigbee.rxPin = BASE_PIN_ZIGBEE_RX;
+  c.zigbee.txPin = BASE_PIN_ZIGBEE_TX;
 
-  c.lora.csPin = SEMA_CS_LORA;
-  c.lora.rstPin = SEMA_PIN_LORA_RST;
-  c.lora.dio1Pin = SEMA_PIN_LORA_DIO1;
-  c.lora.busyPin = SEMA_PIN_LORA_BUSY;
+  c.lora.csPin = BASE_CS_LORA;
+  c.lora.rstPin = BASE_PIN_LORA_RST;
+  c.lora.dio1Pin = BASE_PIN_LORA_DIO1;
+  c.lora.busyPin = BASE_PIN_LORA_BUSY;
 
-  c.ethernet.mdcPin = SEMA_PIN_ETH_MDC;
-  c.ethernet.mdioPin = SEMA_PIN_ETH_MDIO;
-  c.ethernet.phyAddr = SEMA_PIN_ETH_PHY_ADDR;
-  c.ethernet.powerPin = SEMA_PIN_ETH_POWER;
-  c.ethernet.csPin = SEMA_CS_ETHERNET_W5500;
-  c.ethernet.rstPin = SEMA_PIN_ETH_W5500_RST;
-  c.ethernet.irqPin = SEMA_PIN_ETH_W5500_IRQ;
-  c.ethernet.sckPin = SEMA_ETH_SPI_SCK;
-  c.ethernet.misoPin = SEMA_ETH_SPI_MISO;
-  c.ethernet.mosiPin = SEMA_ETH_SPI_MOSI;
+  c.ethernet.mdcPin = BASE_PIN_ETH_MDC;
+  c.ethernet.mdioPin = BASE_PIN_ETH_MDIO;
+  c.ethernet.phyAddr = BASE_PIN_ETH_PHY_ADDR;
+  c.ethernet.powerPin = BASE_PIN_ETH_POWER;
+  c.ethernet.csPin = BASE_CS_ETHERNET_W5500;
+  c.ethernet.rstPin = BASE_PIN_ETH_W5500_RST;
+  c.ethernet.irqPin = BASE_PIN_ETH_W5500_IRQ;
+  c.ethernet.sckPin = BASE_ETH_SPI_SCK;
+  c.ethernet.misoPin = BASE_ETH_SPI_MISO;
+  c.ethernet.mosiPin = BASE_ETH_SPI_MOSI;
 #endif
 }
 
@@ -74,10 +74,10 @@ bool ConfigManager::load() {
   // Defaults (schema=1).
   config_ = Config{};
   config_.schemaVersion = 1;
-  config_.station.id = "SEMA-001";
-  config_.station.name = "Estación Norte";
+  config_.station.id = "base-001";
+  config_.station.name = "Base Station";
   config_.network.mode = "STA";
-  config_.network.hostname = "sema-001";
+  config_.network.hostname = "base-001";
   config_.network.mdns = true;
   config_.system.timezone = "America/Argentina/Buenos_Aires";
   config_.system.logLevel = "INFO";
@@ -369,12 +369,12 @@ bool ConfigManager::parseInto(const String& in, Config& c) {
     return false;
   }
   c.schemaVersion = doc["schema_version"] | 1;
-  c.station.id = doc["station"]["id"] | "SEMA-001";
-  c.station.name = doc["station"]["name"] | "Estación Norte";
+  c.station.id = doc["station"]["id"] | "base-001";
+  c.station.name = doc["station"]["name"] | "Base Station";
   c.network.mode = doc["network"]["mode"] | "STA";
   c.network.ssid = doc["network"]["ssid"] | "";
   c.network.password = doc["network"]["password"] | "";
-  c.network.hostname = doc["network"]["hostname"] | "sema-001";
+  c.network.hostname = doc["network"]["hostname"] | "base-001";
   c.network.mdns = doc["network"]["mdns"] | true;
   c.network.ip = doc["network"]["ip"] | "";
   c.network.gateway = doc["network"]["gateway"] | "";
@@ -469,7 +469,7 @@ bool ConfigManager::parseInto(const String& in, Config& c) {
     c.gpio.push_back(g);
   }
   c.mcp23s17.csPin = doc["mcp23s17_cs"] | 0;
-#if SEMA_DEMO
+#if BASE_DEMO
   // Demo: el MCP23S17 aparece conectado (CS=5) con sus 16 pines como salidas.
   if (c.mcp23s17.csPin == 0) {
     c.mcp23s17.csPin = 5;
@@ -618,36 +618,36 @@ bool ConfigManager::applyJson(const String& json, String* errorOut) {
 }
 
 bool ConfigManager::migrate() {
-  // Si la config ya está en schema actual, no hay nada que hacer
-  if (config_.schemaVersion == SEMA_CONFIG_SCHEMA_VERSION) {
+  // If config is already at current schema, nothing to do
+  if (config_.schemaVersion == BASE_CONFIG_SCHEMA_VERSION) {
     return true;
   }
   
   Config migrated = config_;
-  if (!migrateConfig(migrated, config_.schemaVersion, SEMA_CONFIG_SCHEMA_VERSION)) {
+  if (!migrateConfig(migrated, config_.schemaVersion, BASE_CONFIG_SCHEMA_VERSION)) {
     return false;
   }
   
-  // Aplicar la config migrada (valida + guarda + rollback si falla)
+  // Apply migrated config (validates + saves + rollback on failure)
   return apply(migrated);
 }
 
 bool ConfigManager::migrateConfig(Config& c, uint32_t fromSchema, uint32_t toSchema) {
-  // Migración paso a paso por cada versión
-  // Actualmente solo schema 1, pero preparada para futuras versiones
+  // Step-by-step migration per version
+  // Currently only schema 1, but prepared for future versions
   
   if (fromSchema == 0) {
-    // Config antigua sin schema version (pre-v1)
+    // Legacy config without schema version (pre-v1)
     c.schemaVersion = 1;
-    // Establecer defaults para campos nuevos
+    // Set defaults for new fields
     if (c.storage.backend.length() == 0) c.storage.backend = "littlefs";
     if (c.storage.retentionDays == 0) c.storage.retentionDays = 30;
     if (c.system.timezone.length() == 0) c.system.timezone = "America/Argentina/Buenos_Aires";
     if (c.system.units.length() == 0) c.system.units = "metric";
     if (c.system.lang.length() == 0) c.system.lang = "es";
-    if (c.network.hostname.length() == 0) c.network.hostname = "sema-001";
+    if (c.network.hostname.length() == 0) c.network.hostname = "base-001";
     if (c.network.mode.length() == 0) c.network.mode = "STA";
-    if (c.station.id.length() == 0) c.station.id = "SEMA-001";
+    if (c.station.id.length() == 0) c.station.id = "base-001";
   }
   
   // Aquí se añadirían migraciones para schema 2, 3, etc.

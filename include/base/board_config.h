@@ -1,14 +1,14 @@
 #pragma once
 
 // =============================================================================
-// ESP32-Base — Configuración de board (defaults con #ifndef)
+// ESP32-Base — Board Configuration (defaults with #ifndef)
 // =============================================================================
-// La base no impone hardware. Si el proyecto consumidor define su propio
-// "hw/HwProfile.hpp" (identidad de board, pines, features) y/o "core/Version.hpp"
-// (macros de versión), se incluyen y sus macros ganan. Si no existen, se aplican
-// estos defaults neutros (todo feature deshabilitado, versión 0.0.0).
+// The base does not impose hardware. If the consumer project defines its own
+// "hw/HwProfile.hpp" (board identity, pins, features) and/or "core/Version.hpp"
+// (version macros), they are included and their macros take precedence. If they
+// don't exist, these neutral defaults apply (all features disabled, version 0.0.0).
 //
-//   -D SEMA_USE_*  /  BOARD_*  en build_flags siguen funcionando igual que antes.
+//   -D BASE_USE_*  /  BOARD_*  in build_flags work the same as before.
 // =============================================================================
 
 #if defined(__has_include)
@@ -23,295 +23,295 @@
 #  endif
 #endif
 
-// --- Identidad de la board ---
-#ifndef SEMA_BOARD_ID
-#define SEMA_BOARD_ID "base-unknown"
+// --- Board Identity ---
+#ifndef BASE_BOARD_ID
+#define BASE_BOARD_ID "base-unknown"
 #endif
-#ifndef SEMA_FLASH_MB
-#define SEMA_FLASH_MB 4
+#ifndef BASE_FLASH_MB
+#define BASE_FLASH_MB 4
 #endif
-#ifndef SEMA_NATIVE_ETH
-// Fallback sin perfil de proyecto. Prioridad:
-//   1) flag explícito SEMA_ETH_PHY_LAN8720A / SEMA_ETH_PHY_W5500 (gana siempre);
-//   2) detección de chip: el ESP32 clásico es el único con EMAC nativa
-//      (LAN8720A RMII); S2/S3/C3/C6/H2/P4 usan W5500 por SPI.
-#if defined(SEMA_ETH_PHY_LAN8720A)
-#define SEMA_NATIVE_ETH 1
-#elif defined(SEMA_ETH_PHY_W5500)
-#define SEMA_NATIVE_ETH 0
+#ifndef BASE_NATIVE_ETH
+// Fallback without project profile. Priority:
+//   1) explicit flag BASE_ETH_PHY_LAN8720A / BASE_ETH_PHY_W5500 (always wins);
+//   2) chip detection: classic ESP32 is the only one with native EMAC
+//      (LAN8720A RMII); S2/S3/C3/C6/H2/P4 use W5500 over SPI.
+#if defined(BASE_ETH_PHY_LAN8720A)
+#define BASE_NATIVE_ETH 1
+#elif defined(BASE_ETH_PHY_W5500)
+#define BASE_NATIVE_ETH 0
 #elif defined(CONFIG_IDF_TARGET_ESP32)
-#define SEMA_NATIVE_ETH 1
+#define BASE_NATIVE_ETH 1
 #else
-#define SEMA_NATIVE_ETH 0
+#define BASE_NATIVE_ETH 0
 #endif
 #endif
 
-#ifndef SEMA_ON
-#define SEMA_ON 1
+#ifndef BASE_ON
+#define BASE_ON 1
 #endif
-#ifndef SEMA_OFF
-#define SEMA_OFF 0
-#endif
-
-// --- Features (por defecto deshabilitadas en la base; el proyecto las activa) ---
-#ifndef SEMA_USE_ETHERNET
-#define SEMA_USE_ETHERNET SEMA_OFF
-#endif
-#ifndef SEMA_USE_LORA
-#define SEMA_USE_LORA SEMA_OFF
-#endif
-#ifndef SEMA_USE_MODBUS
-#define SEMA_USE_MODBUS SEMA_OFF
-#endif
-#ifndef SEMA_USE_CAN
-#define SEMA_USE_CAN SEMA_OFF
-#endif
-#ifndef SEMA_USE_ZIGBEE
-#define SEMA_USE_ZIGBEE SEMA_OFF
-#endif
-#ifndef SEMA_USE_SHIFT
-#define SEMA_USE_SHIFT SEMA_OFF
-#endif
-#ifndef SEMA_USE_MCP23S17
-#define SEMA_USE_MCP23S17 SEMA_OFF
-#endif
-#ifndef SEMA_USE_PCA9685
-#define SEMA_USE_PCA9685 SEMA_OFF
-#endif
-#ifndef SEMA_USE_PCF8574
-#define SEMA_USE_PCF8574 SEMA_OFF
-#endif
-#ifndef SEMA_USE_SC16IS752
-#define SEMA_USE_SC16IS752 SEMA_OFF
-#endif
-#ifndef SEMA_USE_SC18IS602B
-#define SEMA_USE_SC18IS602B SEMA_OFF
-#endif
-#ifndef SEMA_USE_MAX14830
-#define SEMA_USE_MAX14830 SEMA_OFF
-#endif
-#ifndef SEMA_USE_TCA9548A
-#define SEMA_USE_TCA9548A SEMA_OFF
-#endif
-#ifndef SEMA_USE_ADS1115
-#define SEMA_USE_ADS1115 SEMA_OFF
-#endif
-#ifndef SEMA_USE_MODBUS_TCP
-#define SEMA_USE_MODBUS_TCP SEMA_OFF
-#endif
-#ifndef SEMA_USE_BACNET
-#define SEMA_USE_BACNET SEMA_OFF
-#endif
-#ifndef SEMA_USE_MESH_ESPNOW
-#define SEMA_USE_MESH_ESPNOW SEMA_OFF
-#endif
-#ifndef SEMA_USE_WEB
-#define SEMA_USE_WEB SEMA_ON
+#ifndef BASE_OFF
+#define BASE_OFF 0
 #endif
 
-// --- Sensor flags (por defecto deshabilitados en la base; el proyecto los activa) ---
-#ifndef SEMA_USE_SENSOR_BME280
-#define SEMA_USE_SENSOR_BME280 SEMA_OFF
+// --- Features (defaults disabled in base; project enables them) ---
+#ifndef BASE_USE_ETHERNET
+#define BASE_USE_ETHERNET BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_SHT40
-#define SEMA_USE_SENSOR_SHT40 SEMA_OFF
+#ifndef BASE_USE_LORA
+#define BASE_USE_LORA BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_SHT31
-#define SEMA_USE_SENSOR_SHT31 SEMA_OFF
+#ifndef BASE_USE_MODBUS
+#define BASE_USE_MODBUS BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_BMP280
-#define SEMA_USE_SENSOR_BMP280 SEMA_OFF
+#ifndef BASE_USE_CAN
+#define BASE_USE_CAN BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_DS18B20
-#define SEMA_USE_SENSOR_DS18B20 SEMA_OFF
+#ifndef BASE_USE_ZIGBEE
+#define BASE_USE_ZIGBEE BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_BH1750
-#define SEMA_USE_SENSOR_BH1750 SEMA_OFF
+#ifndef BASE_USE_SHIFT
+#define BASE_USE_SHIFT BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_AHT20
-#define SEMA_USE_SENSOR_AHT20 SEMA_OFF
+#ifndef BASE_USE_MCP23S17
+#define BASE_USE_MCP23S17 BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_ADC
-#define SEMA_USE_SENSOR_ADC SEMA_OFF
+#ifndef BASE_USE_PCA9685
+#define BASE_USE_PCA9685 BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_PCNT
-#define SEMA_USE_SENSOR_PCNT SEMA_OFF
+#ifndef BASE_USE_PCF8574
+#define BASE_USE_PCF8574 BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_VEML6075
-#define SEMA_USE_SENSOR_VEML6075 SEMA_OFF
+#ifndef BASE_USE_SC16IS752
+#define BASE_USE_SC16IS752 BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_SCD30
-#define SEMA_USE_SENSOR_SCD30 SEMA_OFF
+#ifndef BASE_USE_SC18IS602B
+#define BASE_USE_SC18IS602B BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_SGP30
-#define SEMA_USE_SENSOR_SGP30 SEMA_OFF
+#ifndef BASE_USE_MAX14830
+#define BASE_USE_MAX14830 BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_PMS5003
-#define SEMA_USE_SENSOR_PMS5003 SEMA_OFF
+#ifndef BASE_USE_TCA9548A
+#define BASE_USE_TCA9548A BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_AS3935
-#define SEMA_USE_SENSOR_AS3935 SEMA_OFF
+#ifndef BASE_USE_ADS1115
+#define BASE_USE_ADS1115 BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_ADS1115
-#define SEMA_USE_SENSOR_ADS1115 SEMA_OFF
+#ifndef BASE_USE_MODBUS_TCP
+#define BASE_USE_MODBUS_TCP BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_CO
-#define SEMA_USE_SENSOR_CO SEMA_OFF
+#ifndef BASE_USE_BACNET
+#define BASE_USE_BACNET BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_SOLAR
-#define SEMA_USE_SENSOR_SOLAR SEMA_OFF
+#ifndef BASE_USE_MESH_ESPNOW
+#define BASE_USE_MESH_ESPNOW BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_S12SD
-#define SEMA_USE_SENSOR_S12SD SEMA_OFF
+#ifndef BASE_USE_WEB
+#define BASE_USE_WEB BASE_ON
 #endif
-#ifndef SEMA_USE_SENSOR_CCS811
-#define SEMA_USE_SENSOR_CCS811 SEMA_OFF
+
+// --- Sensor flags (defaults disabled in base; project enables them) ---
+#ifndef BASE_USE_SENSOR_BME280
+#define BASE_USE_SENSOR_BME280 BASE_OFF
 #endif
-#ifndef SEMA_USE_SENSOR_HDC1080
-#define SEMA_USE_SENSOR_HDC1080 SEMA_OFF
+#ifndef BASE_USE_SENSOR_SHT40
+#define BASE_USE_SENSOR_SHT40 BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_SHT31
+#define BASE_USE_SENSOR_SHT31 BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_BMP280
+#define BASE_USE_SENSOR_BMP280 BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_DS18B20
+#define BASE_USE_SENSOR_DS18B20 BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_BH1750
+#define BASE_USE_SENSOR_BH1750 BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_AHT20
+#define BASE_USE_SENSOR_AHT20 BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_ADC
+#define BASE_USE_SENSOR_ADC BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_PCNT
+#define BASE_USE_SENSOR_PCNT BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_VEML6075
+#define BASE_USE_SENSOR_VEML6075 BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_SCD30
+#define BASE_USE_SENSOR_SCD30 BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_SGP30
+#define BASE_USE_SENSOR_SGP30 BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_PMS5003
+#define BASE_USE_SENSOR_PMS5003 BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_AS3935
+#define BASE_USE_SENSOR_AS3935 BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_ADS1115
+#define BASE_USE_SENSOR_ADS1115 BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_CO
+#define BASE_USE_SENSOR_CO BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_SOLAR
+#define BASE_USE_SENSOR_SOLAR BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_S12SD
+#define BASE_USE_SENSOR_S12SD BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_CCS811
+#define BASE_USE_SENSOR_CCS811 BASE_OFF
+#endif
+#ifndef BASE_USE_SENSOR_HDC1080
+#define BASE_USE_SENSOR_HDC1080 BASE_OFF
 #endif
 
 // --- Transceiver RS485 ---
-#ifndef SEMA_MODBUS_ISOLATED
-#define SEMA_MODBUS_ISOLATED SEMA_ON
+#ifndef BASE_MODBUS_ISOLATED
+#define BASE_MODBUS_ISOLATED BASE_ON
 #endif
-#ifndef SEMA_MODBUS_TRANSCEIVER
-#define SEMA_MODBUS_TRANSCEIVER "generic"
-#endif
-
-// --- Origen de pines / demo ---
-#ifndef SEMA_PINS_FROM_FILE
-#define SEMA_PINS_FROM_FILE SEMA_OFF
-#endif
-#ifndef SEMA_DEMO
-#define SEMA_DEMO SEMA_OFF
+#ifndef BASE_MODBUS_TRANSCEIVER
+#define BASE_MODBUS_TRANSCEIVER "generic"
 #endif
 
-// --- Bus SPI (Arduino) ---
-#ifndef SEMA_SPI_SCK
-#define SEMA_SPI_SCK 18
+// --- Pin source / demo ---
+#ifndef BASE_PINS_FROM_FILE
+#define BASE_PINS_FROM_FILE BASE_OFF
 #endif
-#ifndef SEMA_SPI_MISO
-#define SEMA_SPI_MISO 19
-#endif
-#ifndef SEMA_SPI_MOSI
-#define SEMA_SPI_MOSI 23
-#endif
-#ifndef SEMA_SPI_CS
-#define SEMA_SPI_CS 5
+#ifndef BASE_DEMO
+#define BASE_DEMO BASE_OFF
 #endif
 
-// --- Chip-select por dispositivo ---
-#ifndef SEMA_CS_LORA
-#define SEMA_CS_LORA 10
+// --- SPI Bus (Arduino) ---
+#ifndef BASE_SPI_SCK
+#define BASE_SPI_SCK 18
 #endif
-#ifndef SEMA_CS_ETHERNET_W5500
-#define SEMA_CS_ETHERNET_W5500 5
+#ifndef BASE_SPI_MISO
+#define BASE_SPI_MISO 19
 #endif
-#ifndef SEMA_PIN_SD_CS
-#define SEMA_PIN_SD_CS 4
+#ifndef BASE_SPI_MOSI
+#define BASE_SPI_MOSI 23
 #endif
-
-// --- W5500 (driver ESP-IDF, SPI dedicado) ---
-#ifndef SEMA_ETH_SPI_HOST
-#define SEMA_ETH_SPI_HOST 2
-#endif
-#ifndef SEMA_ETH_SPI_SCK
-#define SEMA_ETH_SPI_SCK 18
-#endif
-#ifndef SEMA_ETH_SPI_MISO
-#define SEMA_ETH_SPI_MISO 19
-#endif
-#ifndef SEMA_ETH_SPI_MOSI
-#define SEMA_ETH_SPI_MOSI 21
+#ifndef BASE_SPI_CS
+#define BASE_SPI_CS 5
 #endif
 
-// --- Pines fijos (solo SEMA_PINS_FROM_FILE == 1) ---
-#ifndef SEMA_PIN_CAN_TX
-#define SEMA_PIN_CAN_TX 5
+// --- Chip-select per device ---
+#ifndef BASE_CS_LORA
+#define BASE_CS_LORA 10
 #endif
-#ifndef SEMA_PIN_CAN_RX
-#define SEMA_PIN_CAN_RX 4
+#ifndef BASE_CS_ETHERNET_W5500
+#define BASE_CS_ETHERNET_W5500 5
 #endif
-#ifndef SEMA_PIN_MODBUS_RX
-#define SEMA_PIN_MODBUS_RX 16
+#ifndef BASE_PIN_SD_CS
+#define BASE_PIN_SD_CS 4
 #endif
-#ifndef SEMA_PIN_MODBUS_TX
-#define SEMA_PIN_MODBUS_TX 17
+
+// --- W5500 (ESP-IDF driver, dedicated SPI) ---
+#ifndef BASE_ETH_SPI_HOST
+#define BASE_ETH_SPI_HOST 2
 #endif
-#ifndef SEMA_PIN_MODBUS_DERE
-#define SEMA_PIN_MODBUS_DERE 0
+#ifndef BASE_ETH_SPI_SCK
+#define BASE_ETH_SPI_SCK 18
 #endif
-#ifndef SEMA_PIN_ZIGBEE_RX
-#define SEMA_PIN_ZIGBEE_RX 18
+#ifndef BASE_ETH_SPI_MISO
+#define BASE_ETH_SPI_MISO 19
 #endif
-#ifndef SEMA_PIN_ZIGBEE_TX
-#define SEMA_PIN_ZIGBEE_TX 19
+#ifndef BASE_ETH_SPI_MOSI
+#define BASE_ETH_SPI_MOSI 21
 #endif
-#ifndef SEMA_PIN_LORA_RST
-#define SEMA_PIN_LORA_RST 32
+
+// --- Fixed pins (only BASE_PINS_FROM_FILE == 1) ---
+#ifndef BASE_PIN_CAN_TX
+#define BASE_PIN_CAN_TX 5
 #endif
-#ifndef SEMA_PIN_LORA_DIO1
-#define SEMA_PIN_LORA_DIO1 26
+#ifndef BASE_PIN_CAN_RX
+#define BASE_PIN_CAN_RX 4
 #endif
-#ifndef SEMA_PIN_LORA_BUSY
-#define SEMA_PIN_LORA_BUSY 27
+#ifndef BASE_PIN_MODBUS_RX
+#define BASE_PIN_MODBUS_RX 16
+#endif
+#ifndef BASE_PIN_MODBUS_TX
+#define BASE_PIN_MODBUS_TX 17
+#endif
+#ifndef BASE_PIN_MODBUS_DERE
+#define BASE_PIN_MODBUS_DERE 0
+#endif
+#ifndef BASE_PIN_ZIGBEE_RX
+#define BASE_PIN_ZIGBEE_RX 18
+#endif
+#ifndef BASE_PIN_ZIGBEE_TX
+#define BASE_PIN_ZIGBEE_TX 19
+#endif
+#ifndef BASE_PIN_LORA_RST
+#define BASE_PIN_LORA_RST 32
+#endif
+#ifndef BASE_PIN_LORA_DIO1
+#define BASE_PIN_LORA_DIO1 26
+#endif
+#ifndef BASE_PIN_LORA_BUSY
+#define BASE_PIN_LORA_BUSY 27
 #endif
 
 // --- Ethernet LAN8720A (RMII) ---
-#ifndef SEMA_PIN_ETH_MDC
-#define SEMA_PIN_ETH_MDC 23
+#ifndef BASE_PIN_ETH_MDC
+#define BASE_PIN_ETH_MDC 23
 #endif
-#ifndef SEMA_PIN_ETH_MDIO
-#define SEMA_PIN_ETH_MDIO 18
+#ifndef BASE_PIN_ETH_MDIO
+#define BASE_PIN_ETH_MDIO 18
 #endif
-#ifndef SEMA_PIN_ETH_PHY_ADDR
-#define SEMA_PIN_ETH_PHY_ADDR 1
+#ifndef BASE_PIN_ETH_PHY_ADDR
+#define BASE_PIN_ETH_PHY_ADDR 1
 #endif
-#ifndef SEMA_PIN_ETH_POWER
-#define SEMA_PIN_ETH_POWER -1
+#ifndef BASE_PIN_ETH_POWER
+#define BASE_PIN_ETH_POWER -1
 #endif
-#ifndef SEMA_PIN_ETH_TXD0
-#define SEMA_PIN_ETH_TXD0 19
+#ifndef BASE_PIN_ETH_TXD0
+#define BASE_PIN_ETH_TXD0 19
 #endif
-#ifndef SEMA_PIN_ETH_TXD1
-#define SEMA_PIN_ETH_TXD1 22
+#ifndef BASE_PIN_ETH_TXD1
+#define BASE_PIN_ETH_TXD1 22
 #endif
-#ifndef SEMA_PIN_ETH_TX_EN
-#define SEMA_PIN_ETH_TX_EN 21
+#ifndef BASE_PIN_ETH_TX_EN
+#define BASE_PIN_ETH_TX_EN 21
 #endif
-#ifndef SEMA_PIN_ETH_RXD0
-#define SEMA_PIN_ETH_RXD0 25
+#ifndef BASE_PIN_ETH_RXD0
+#define BASE_PIN_ETH_RXD0 25
 #endif
-#ifndef SEMA_PIN_ETH_RXD1
-#define SEMA_PIN_ETH_RXD1 26
+#ifndef BASE_PIN_ETH_RXD1
+#define BASE_PIN_ETH_RXD1 26
 #endif
-#ifndef SEMA_PIN_ETH_CRS_DV
-#define SEMA_PIN_ETH_CRS_DV 27
+#ifndef BASE_PIN_ETH_CRS_DV
+#define BASE_PIN_ETH_CRS_DV 27
 #endif
-#ifndef SEMA_PIN_ETH_RX_ER
-#define SEMA_PIN_ETH_RX_ER 13
+#ifndef BASE_PIN_ETH_RX_ER
+#define BASE_PIN_ETH_RX_ER 13
 #endif
-#ifndef SEMA_PIN_ETH_REF_CLK
-#define SEMA_PIN_ETH_REF_CLK 0
+#ifndef BASE_PIN_ETH_REF_CLK
+#define BASE_PIN_ETH_REF_CLK 0
 #endif
-#ifndef SEMA_PIN_ETH_W5500_RST
-#define SEMA_PIN_ETH_W5500_RST -1
+#ifndef BASE_PIN_ETH_W5500_RST
+#define BASE_PIN_ETH_W5500_RST -1
 #endif
-#ifndef SEMA_PIN_ETH_W5500_IRQ
-#define SEMA_PIN_ETH_W5500_IRQ 4
+#ifndef BASE_PIN_ETH_W5500_IRQ
+#define BASE_PIN_ETH_W5500_IRQ 4
 #endif
 
-// --- Versión (se sobrescribe con core/Version.hpp si el proyecto lo define) ---
-#ifndef SEMA_FW_VERSION
-#define SEMA_FW_VERSION "0.0.0"
+// --- Version (overridden by core/Version.hpp if project defines it) ---
+#ifndef BASE_FW_VERSION
+#define BASE_FW_VERSION "0.0.0"
 #endif
-#ifndef SEMA_HW_VERSION
-#define SEMA_HW_VERSION "rev0"
+#ifndef BASE_HW_VERSION
+#define BASE_HW_VERSION "rev0"
 #endif
-#ifndef SEMA_CONFIG_SCHEMA_VERSION
-#define SEMA_CONFIG_SCHEMA_VERSION 1
+#ifndef BASE_CONFIG_SCHEMA_VERSION
+#define BASE_CONFIG_SCHEMA_VERSION 1
 #endif
-#ifndef SEMA_PROTOCOL_VERSION
-#define SEMA_PROTOCOL_VERSION 1
+#ifndef BASE_PROTOCOL_VERSION
+#define BASE_PROTOCOL_VERSION 1
 #endif

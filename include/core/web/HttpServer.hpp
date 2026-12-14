@@ -10,7 +10,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Servidor HTTP local (REST /api/v1)
+// ESP32-Base — Servidor HTTP local (REST /api/v1)
 // =============================================================================
 // D-0041 / D-0006. Expone la API local sin depender de ningún servidor.
 // WebSocket (/ws) se añadirá en una iteración posterior.
@@ -78,55 +78,55 @@ private:
   void onGpioWrite();
   void onShift();
   void onShiftWrite();
-#if SEMA_USE_MCP23S17
+#if BASE_USE_MCP23S17
   void onMcp23s17();
   void onMcp23s17Write();
 #endif
-#if SEMA_USE_PCA9685
+#if BASE_USE_PCA9685
   void onPca9685();
   void onPca9685Write();
 #endif
-#if SEMA_USE_PCF8574
+#if BASE_USE_PCF8574
   void onPcf8574();
   void onPcf8574Write();
 #endif
-#if SEMA_USE_SC16IS752
+#if BASE_USE_SC16IS752
   void onSc16is752();
   void onSc16is752Write();
 #endif
-#if SEMA_USE_SC18IS602B
+#if BASE_USE_SC18IS602B
   void onSc18is602b();
   void onSc18is602bWrite();
 #endif
-#if SEMA_USE_TCA9548A
+#if BASE_USE_TCA9548A
   void onTca9548a();
   void onTca9548aWrite();
 #endif
-#if SEMA_USE_ADS1115
+#if BASE_USE_ADS1115
   void onAds1115();
   void onAds1115Write();
 #endif
-#if SEMA_USE_MODBUS
+#if BASE_USE_MODBUS
   void onModbus();
 #endif
-#if SEMA_USE_MODBUS_TCP
+#if BASE_USE_MODBUS_TCP
   void onModbusTcp();
 #endif
-#if SEMA_USE_BACNET
+#if BASE_USE_BACNET
   void onBacnet();
 #endif
-#if SEMA_USE_MESH_ESPNOW
+#if BASE_USE_MESH_ESPNOW
   void onMesh();
 #endif
-#if SEMA_USE_CAN
+#if BASE_USE_CAN
   void onCan();
   void onCanWrite();
 #endif
-#if SEMA_USE_LORA
+#if BASE_USE_LORA
   void onLora();
   void onLoraWrite();
 #endif
-#if SEMA_USE_ZIGBEE
+#if BASE_USE_ZIGBEE
   void onZigbee();
   void onZigbeeWrite();
 #endif

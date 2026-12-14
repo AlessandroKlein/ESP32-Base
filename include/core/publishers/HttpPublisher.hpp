@@ -5,7 +5,7 @@
 #include "core/publishers/Publisher.hpp"
 
 // =============================================================================
-// SEMA — Publicador HTTP genérico (webhook)
+// ESP32-Base — Publicador HTTP genérico (webhook)
 // =============================================================================
 // D-0047 / README §113. Envía el Modelo Canónico como JSON por HTTP POST a una
 // URL configurable. Si la URL está vacía queda deshabilitado.

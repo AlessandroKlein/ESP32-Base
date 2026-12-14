@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_CAN
+#if BASE_USE_CAN
 #include <Arduino.h>
 #include <driver/twai.h>
 #include <string.h>
@@ -76,4 +76,4 @@ bool CanManager::receive(uint32_t& id, uint8_t* data, uint8_t& dlc, bool& extd) 
 }
 
 }  // namespace base
-#endif  // SEMA_USE_CAN
+#endif  // BASE_USE_CAN

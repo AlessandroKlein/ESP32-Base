@@ -5,7 +5,7 @@
 #include "core/publishers/Publisher.hpp"
 
 // =============================================================================
-// SEMA — Publicador MQTT
+// ESP32-Base — Publicador MQTT
 // =============================================================================
 // D-0010 / README §56. Publica el Modelo Canónico como JSON en un topic.
 // Queda deshabilitado si el host está vacío.

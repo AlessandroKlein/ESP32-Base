@@ -5,7 +5,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Gestor del MAX14830 (quad UART por SPI, 4 puertos)
+// ESP32-Base — Gestor del MAX14830 (quad UART por SPI, 4 puertos)
 // =============================================================================
 // Expone 4 UARTs independientes a través del bus SPI. Útil para conectar
 // periféricos serie (Modbus RTU, Zigbee, LoRa, GPS, sensores serie) cuando

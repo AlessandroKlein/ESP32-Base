@@ -5,7 +5,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Zigbee (RF-BM-2652P2 / CC2652P2) vía ZNP por UART
+// ESP32-Base — Zigbee (RF-BM-2652P2 / CC2652P2) vía ZNP por UART
 // =============================================================================
 // El CC2652P2 corre como Zigbee Network Processor (ZNP). El ESP32 habla el
 // protocolo MT (Monitor & Test) por UART: envía AF_DATA_REQUEST y recibe

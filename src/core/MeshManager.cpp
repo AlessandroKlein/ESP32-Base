@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_MESH_ESPNOW
+#if BASE_USE_MESH_ESPNOW
 
 #include <Arduino.h>
 #include <esp_now.h>
@@ -336,4 +336,4 @@ void MeshManager::statusJson(JsonDocument& doc) {
 
 }  // namespace base
 
-#endif  // SEMA_USE_MESH_ESPNOW
+#endif  // BASE_USE_MESH_ESPNOW

@@ -3,7 +3,7 @@
 #include "core/Measurement.hpp"
 
 // =============================================================================
-// SEMA — Interfaz de publicador externo
+// ESP32-Base — Interfaz de publicador externo
 // =============================================================================
 // D-0010 / README §174. Cada servicio externo (ThingSpeak, Windy, MQTT, HTTP
 // genérico, …) es un publicador independiente que consume el Modelo Canónico,

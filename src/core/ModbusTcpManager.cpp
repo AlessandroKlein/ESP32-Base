@@ -2,7 +2,7 @@
 
 #include "base/board_config.h"
 
-#if SEMA_USE_MODBUS_TCP
+#if BASE_USE_MODBUS_TCP
 #include <Arduino.h>
 #include <lwip/sockets.h>
 #include <string.h>
@@ -233,4 +233,4 @@ bool ModbusTcpManager::coil(uint16_t idx) const {
 }
 
 }  // namespace base
-#endif  // SEMA_USE_MODBUS_TCP
+#endif  // BASE_USE_MODBUS_TCP

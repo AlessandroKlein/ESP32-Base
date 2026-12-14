@@ -5,7 +5,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Servidor Modbus TCP (puente de protocolos, transporte-agnóstico)
+// ESP32-Base — Servidor Modbus TCP (puente de protocolos, transporte-agnóstico)
 // =============================================================================
 // Expone las magnitudes de los sensores como holding registers y los estados
 // digitales/alarmas como coils, sobre la pila de red ACTIVA (WiFi, Ethernet o

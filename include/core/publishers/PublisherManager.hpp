@@ -8,7 +8,7 @@
 #include "core/publishers/Publisher.hpp"
 
 // =============================================================================
-// SEMA — Registro de publicadores con cola Store & Forward
+// ESP32-Base — Registro de publicadores con cola Store & Forward
 // =============================================================================
 // D-0010 + Store & Forward: evita bloquear el loop principal (TWDT 10 s).
 // Las publicaciones se encolan y se procesan de forma asíncrona en chunks

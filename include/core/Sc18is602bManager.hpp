@@ -6,7 +6,7 @@
 #include "core/ConfigManager.hpp"
 
 // =============================================================================
-// SEMA — Gestor del SC18IS602B (puente I²C→SPI)
+// ESP32-Base — Gestor del SC18IS602B (puente I²C→SPI)
 // =============================================================================
 // Expone un bus SPI maestro a través del bus I²C. Útil para conectar periféricos
 // SPI (sensores, LCD, SD) cuando los pines SPI nativos ya están ocupados. El

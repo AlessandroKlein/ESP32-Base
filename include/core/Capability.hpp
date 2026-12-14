@@ -3,7 +3,7 @@
 #include <cstdint>
 
 // =============================================================================
-// SEMA — Capacidades de la plataforma
+// ESP32-Base — Capacidades de la plataforma
 // =============================================================================
 // D-0016 / D-0051. Enumeración de capacidades que un Board/Chip Profile puede
 // declarar. El código pregunta capacidades en lugar de preguntar por modelo.
