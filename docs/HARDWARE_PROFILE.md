@@ -82,6 +82,37 @@ El proyecto derivado **DEBE** proporcionar su propio `HwProfile.hpp` sobrescribi
 
 ---
 
+## Chips Soportados (Resumen)
+
+### RTC (Tiempo Real)
+| Chip | Bus | Precisión | Temp | Alarma | Nota |
+|------|-----|-----------|------|--------|------|
+| DS3231 | I²C | ±2ppm | ✓ | ✓ | Estándar, barato |
+| DS3234 | SPI | ±2ppm | ✓ | ✓ | Versión SPI del DS3231 |
+| PCF2129 | SPI | ±3ppm | ✓ | ✓ | Ultra-bajo consumo |
+| DS1305 | SPI | ±5ppm | - | ✓ | Con trickle charger |
+| DS1306 | SPI | ±5ppm | - | ✓ | Como DS1305 + SRAM |
+| DS1302 | SPI | ±20ppm | - | - | 3-wire, legado |
+
+> **Principio:** Solo 1-2 RTCs por proyecto. Múltiples opciones = flexibilidad de BOM.
+
+### ADC SPI
+| Chip | Resolución | Canales | Vref | Velocidad |
+|------|------------|---------|------|-----------|
+| MCP3008 | 10-bit | 8 | Ext/Int | 200ksps |
+| MCP3208 | 12-bit | 8 | Ext/Int | 100ksps |
+
+### Expansores GPIO SPI
+| Chip | Pines | Interrupciones | Multi-chip | Uso típico |
+|------|-------|----------------|------------|------------|
+| MCP23S17 | 16 | INTA/INTB | 8 por CS (dir SPI) | Salidas/entradas digitales |
+| 74HC165 | 8/16/24... | No | Cascada ilimitada | Solo entradas digitales |
+| 74HC595 | 8/16/24... | No | Cascada ilimitada | Solo salidas digitales |
+
+> **Expansores:** Múltiples permitidos simultáneamente (direcciones/CS distintos).
+
+---
+
 ## Referencias
 
 - [Guía Rápida](GUIA.md#7-boards-soportados-platformioini-envs)

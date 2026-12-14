@@ -12,7 +12,7 @@
 // MAJOR: breaking changes in public API / protocol / storage
 // MINOR: backwards-compatible new functionality
 // PATCH: bugfixes, internal improvements, docs
-#define BASE_FW_VERSION        "0.13.0"
+#define BASE_FW_VERSION        "0.14.0"
 
 // --- Hardware / Board revision ---
 // Change when PCB changes (rev0, rev1, rev2... or v1.0, v1.1...)

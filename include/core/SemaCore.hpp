@@ -6,6 +6,12 @@
 #if BASE_USE_MCP23S17
 #include "core/Mcp23s17Manager.hpp"
 #endif
+#if BASE_USE_RTC_DS3234 || BASE_USE_RTC_PCF2129 || BASE_USE_RTC_DS1305 || BASE_USE_RTC_DS1302 || BASE_USE_RTC_DS3231
+#include "core/RtcManager.hpp"
+#endif
+#if BASE_USE_MCP3008 || BASE_USE_MCP3208
+#include "core/AdcSpiManager.hpp"
+#endif
 #if BASE_USE_PCA9685
 #include "core/Pca9685Manager.hpp"
 #endif
@@ -102,6 +108,12 @@ public:
 #if BASE_USE_MCP23S17
   void applyMcp23s17();
 #endif
+#if BASE_USE_RTC_DS3234 || BASE_USE_RTC_PCF2129 || BASE_USE_RTC_DS1305 || BASE_USE_RTC_DS1302 || BASE_USE_RTC_DS3231
+  void applyRtc();
+#endif
+#if BASE_USE_MCP3008 || BASE_USE_MCP3208
+  void applyAdcSpi();
+#endif
 #if BASE_USE_PCA9685
   void applyPca9685();
 #endif
@@ -169,6 +181,12 @@ public:
 #if BASE_USE_MCP23S17
   Mcp23s17Manager& mcp23s17() { return mcp23s17_; }
 #endif
+#if BASE_USE_RTC_DS3234 || BASE_USE_RTC_PCF2129 || BASE_USE_RTC_DS1305 || BASE_USE_RTC_DS1302 || BASE_USE_RTC_DS3231
+  RtcManager& rtc() { return rtc_; }
+#endif
+#if BASE_USE_MCP3008 || BASE_USE_MCP3208
+  AdcSpiManager& adcSpi() { return adcSpi_; }
+#endif
 #if BASE_USE_PCA9685
   Pca9685Manager& pca9685() { return pca9685_; }
 #endif
@@ -235,6 +253,12 @@ private:
   ShiftRegisterManager shift_;
 #if BASE_USE_MCP23S17
   Mcp23s17Manager mcp23s17_;
+#endif
+#if BASE_USE_RTC_DS3234 || BASE_USE_RTC_PCF2129 || BASE_USE_RTC_DS1305 || BASE_USE_RTC_DS1302 || BASE_USE_RTC_DS3231
+  RtcManager rtc_;
+#endif
+#if BASE_USE_MCP3008 || BASE_USE_MCP3208
+  AdcSpiManager adcSpi_;
 #endif
 #if BASE_USE_PCA9685
   Pca9685Manager pca9685_;

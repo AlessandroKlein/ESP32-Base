@@ -148,6 +148,15 @@ void SemaCore::setup() {
 #if BASE_USE_ADS1115
   ads1115_.apply(config_.get().ads1115);
 #endif
+#if BASE_USE_RTC_DS3234 || BASE_USE_RTC_PCF2129 || BASE_USE_RTC_DS1305 || BASE_USE_RTC_DS1302 || BASE_USE_RTC_DS3231
+  rtc_.apply(config_.get().rtc);
+  if (config_.get().rtc.enabled) {
+    rtc_.begin();
+  }
+#endif
+#if BASE_USE_MCP3008 || BASE_USE_MCP3208
+  adcSpi_.apply(config_.get().adcSpi);
+#endif
 
   // Bus SPI compartido (W5500 + LoRa + MCP23S17): inicializar una única vez.
 #if BASE_USE_LORA || BASE_USE_ETHERNET || BASE_USE_MCP23S17
@@ -436,6 +445,21 @@ void SemaCore::applyShift() {
   shift_.apply(config_.get().shiftRegisters);
 #endif
 }
+
+#if BASE_USE_RTC_DS3234 || BASE_USE_RTC_PCF2129 || BASE_USE_RTC_DS1305 || BASE_USE_RTC_DS1302 || BASE_USE_RTC_DS3231
+void SemaCore::applyRtc() {
+  rtc_.apply(config_.get().rtc);
+  if (config_.get().rtc.enabled) {
+    rtc_.begin();
+  }
+}
+#endif
+
+#if BASE_USE_MCP3008 || BASE_USE_MCP3208
+void SemaCore::applyAdcSpi() {
+  adcSpi_.apply(config_.get().adcSpi);
+}
+#endif
 
 #if BASE_USE_MCP23S17
 void SemaCore::applyMcp23s17() {

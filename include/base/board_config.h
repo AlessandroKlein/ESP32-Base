@@ -109,6 +109,41 @@
 #define BASE_USE_WEB BASE_ON
 #endif
 
+// --- RTC SPI ---
+#ifndef BASE_USE_RTC_DS3234
+#define BASE_USE_RTC_DS3234 BASE_OFF
+#endif
+#ifndef BASE_USE_RTC_PCF2129
+#define BASE_USE_RTC_PCF2129 BASE_OFF
+#endif
+#ifndef BASE_USE_RTC_DS1305
+#define BASE_USE_RTC_DS1305 BASE_OFF
+#endif
+#ifndef BASE_USE_RTC_DS1302
+#define BASE_USE_RTC_DS1302 BASE_OFF
+#endif
+
+// --- RTC I2C ---
+#ifndef BASE_USE_RTC_DS3231
+#define BASE_USE_RTC_DS3231 BASE_OFF
+#endif
+
+// --- ADC SPI ---
+#ifndef BASE_USE_MCP3008
+#define BASE_USE_MCP3008 BASE_OFF
+#endif
+#ifndef BASE_USE_MCP3208
+#define BASE_USE_MCP3208 BASE_OFF
+#endif
+
+// --- Extensiones a existentes ---
+#ifndef BASE_USE_74HC165_CASCADE
+#define BASE_USE_74HC165_CASCADE BASE_OFF
+#endif
+#ifndef BASE_USE_MCP23S17_IRQ
+#define BASE_USE_MCP23S17_IRQ BASE_OFF
+#endif
+
 // --- Sensor flags (defaults disabled in base; project enables them) ---
 #ifndef BASE_USE_SENSOR_BME280
 #define BASE_USE_SENSOR_BME280 BASE_OFF

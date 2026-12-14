@@ -4,6 +4,7 @@
 
 # Build artifacts
 .pio/
+.omp/
 build/
 *.bin
 *.elf

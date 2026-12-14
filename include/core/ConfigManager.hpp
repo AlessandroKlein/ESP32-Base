@@ -158,19 +158,93 @@ struct GpioSpec {
   uint8_t expanderAddr = 0;  // 0 = pin nativo; != 0 = MCP23017 en esa dirección I²C
 };
 
+// =============================================================================
+// RTC (Reloj Tiempo Real) — SPI e I²C
+// =============================================================================
+
+// Tipo de RTC
+enum class RtcType : uint8_t {
+  NONE = 0,
+  DS3234_SPI = 1,      // DS3234 SPI
+  PCF2129_SPI = 2,     // PCF2129/PCF2127 SPI
+  DS1305_SPI = 3,      // DS1305/DS1306 SPI
+  DS1302_SPI = 4,      // DS1302 SPI (3-wire)
+  DS3231_I2C = 5,      // DS3231 I²C
+};
+
+// Configuración RTC
+struct RtcConfig {
+  RtcType type = RtcType::NONE;
+  bool enabled = false;
+  
+  // SPI (DS3234, PCF2129, DS1305, DS1306)
+  uint8_t csPin = 0;           // Chip select (0 = no usar)
+  uint8_t spiMode = 0;         // Modo SPI (0 o 1 según datasheet)
+  uint32_t spiClock = 1000000; // Reloj SPI Hz (máx 4MHz DS3234, 1MHz PCF2129)
+  
+  // I²C (DS3231)
+  uint8_t i2cAddress = 0x68;   // Dirección I²C (default 0x68)
+  
+  // DS1302 específico (3-wire: RST, CLK, DAT)
+  uint8_t rstPin = 0;          // Pin RST (CE)
+  uint8_t clkPin = 0;          // Pin CLK (SCLK)
+  uint8_t datPin = 0;          // Pin DAT (I/O)
+  
+  // Funciones avanzadas
+  bool useTemperatureComp = false;  // DS3234/DS3231/PCF2129
+  bool useTrickleCharge = false;    // DS1305/DS1306
+  bool enableAlarm = false;         // Alarmas/interrupciones
+  uint8_t alarmPin = 0;             // Pin INT/SQW del RTC
+};
+
+// =============================================================================
+// ADC SPI (MCP3008 / MCP3208)
+// =============================================================================
+
+enum class AdcSpiType : uint8_t {
+  NONE = 0,
+  MCP3008 = 1,    // 10-bit, 8 canales
+  MCP3208 = 2,    // 12-bit, 8 canales
+};
+
+struct AdcSpiConfig {
+  AdcSpiType type = AdcSpiType::NONE;
+  bool enabled = false;
+  uint8_t csPin = 0;           // Chip select SPI (0 = no usar)
+  uint32_t spiClock = 1000000; // Reloj SPI Hz (MCP3008: 3.6MHz, MCP3208: 3.6MHz)
+  uint8_t channels[8] = {0};   // 0=no usado, 1=leer canal 0-7
+  float vref = 3.3f;           // Referencia de voltaje (V)
+};
+
 // Shift register standalone (74HC595 salida / 74HC165 entrada).
 // DAT (MOSI) y CLK (SCLK) son los pines SPI del bus, ya configurados; cada chip
 // solo tiene su propio LATCH (RCLK / SH-LD). Se pueden encadenar varios.
 struct ShiftRegisterConfig {
-  String type = "74HC595";  // "74HC595" (salida) | "74HC165" (entrada)
+  String type = "74HC595";  // "74HC595" | "74HC165" | "74HC165_CASCADE"
   uint8_t latchPin = 0;     // RCLK (595) / SH-LD (165)
-  uint8_t pinModes[8] = {0};  // 0=no usado, 1=usado (Q0-Q7 / D0-D7)
+  uint8_t pinModes[8] = {0};
+  
+  // NUEVO: Para cascada de 74HC165
+  uint8_t cascadeCount = 1;  // Número de chips en cascada (1-8)
+  // Nota: en cascada, el DOUT del último va a MISO del ESP32
 };
 
 // MCP23S17 — expansor GPIO por SPI (16 pines A0-A7, B0-B7). CS por chip.
 struct Mcp23s17Config {
   uint8_t csPin = 0;           // chip select SPI (0 = no usar)
   uint8_t pinModes[16] = {0};  // 0=no usado, 1=salida, 2=entrada
+  
+  // NUEVO: Pines de interrupción INTA/INTB
+  uint8_t intAPin = 0;         // Pin INTA (interrupciones puerto A) (0 = no usar)
+  uint8_t intBPin = 0;         // Pin INTB (interrupciones puerto B) (0 = no usar)
+  bool intMirror = true;       // true = INTA/INTB espejo, false = separados
+  bool intOpenDrain = false;   // true = open-drain (necesita pull-up)
+  bool intActiveLow = true;    // true = activo en LOW
+  
+  // NUEVO: Para múltiples MCP23S17 en cascada (mismo CS, diferente dirección SPI)
+  // Dirección SPI: 0x00-0x07 (A2:A1:A0 pines hardware)
+  uint8_t spiAddresses[8] = {0};  // 0 = no usar, 1-8 = dirección SPI 0x00-0x07
+  uint8_t chipCount = 1;          // Número de chips (1-8)
 };
 
 // Expansor SPI genérico (UART o I²C). Solo requiere chip-select (CS).
@@ -350,6 +424,8 @@ struct Config {
   std::vector<RuleSpec> rules;              // vacío = usar regla por defecto
   std::vector<CalibrationSpec> calibrations; // vacío = usar calibración por defecto
   std::vector<GpioSpec> gpio;              // GPIO standalone (opcional)
+  RtcConfig rtc;                           // RTC (opcional)
+  AdcSpiConfig adcSpi;                     // ADC SPI MCP3008/MCP3208 (opcional)
   Mcp23s17Config mcp23s17;                 // expansor GPIO SPI MCP23S17 (opcional)
   std::vector<ShiftRegisterConfig> shiftRegisters;  // shift registers (encadenables)
   std::vector<SpiExpanderConfig> spiExpanders;       // expansores SPI (MAX14830/SC18IS602B)

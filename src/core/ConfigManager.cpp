@@ -147,6 +147,23 @@ bool ConfigManager::validate(const Config& c, String* errorOut) const {
     if (errorOut) *errorOut = "Invalid storage backend: must be littlefs, flash, or sd";
     return false;
   }
+  
+  // Validar RTC: solo uno habilitado
+  int rtcCount = 0;
+  if (c.rtc.enabled && c.rtc.type != base::RtcType::NONE) rtcCount++;
+  if (rtcCount > 1) {
+    if (errorOut) *errorOut = "Only one RTC can be enabled at a time";
+    return false;
+  }
+  
+  // Validar ADC SPI: solo uno habilitado
+  if (c.adcSpi.enabled && c.adcSpi.type != base::AdcSpiType::NONE) {
+    if (c.adcSpi.csPin == 0) {
+      if (errorOut) *errorOut = "ADC SPI enabled but no CS pin configured";
+      return false;
+    }
+  }
+  
   return true;
 }
 
@@ -257,6 +274,45 @@ bool ConfigManager::serialize(String& out) const {
   for (int i = 0; i < 16; ++i) {
     mp.add(config_.mcp23s17.pinModes[i]);
   }
+  
+  // MCP23S17 extended
+  doc["mcp23s17_inta_pin"] = config_.mcp23s17.intAPin;
+  doc["mcp23s17_intb_pin"] = config_.mcp23s17.intBPin;
+  doc["mcp23s17_int_mirror"] = config_.mcp23s17.intMirror;
+  doc["mcp23s17_int_open_drain"] = config_.mcp23s17.intOpenDrain;
+  doc["mcp23s17_int_active_low"] = config_.mcp23s17.intActiveLow;
+  JsonArray mcspi = doc.createNestedArray("mcp23s17_spi_addresses");
+  for (int i = 0; i < 8; ++i) {
+    mcspi.add(config_.mcp23s17.spiAddresses[i]);
+  }
+  doc["mcp23s17_chip_count"] = config_.mcp23s17.chipCount;
+  
+  // RTC
+  doc["rtc"]["enabled"] = config_.rtc.enabled;
+  doc["rtc"]["type"] = static_cast<uint8_t>(config_.rtc.type);
+  doc["rtc"]["cs_pin"] = config_.rtc.csPin;
+  doc["rtc"]["spi_mode"] = config_.rtc.spiMode;
+  doc["rtc"]["spi_clock"] = config_.rtc.spiClock;
+  doc["rtc"]["i2c_address"] = config_.rtc.i2cAddress;
+  doc["rtc"]["rst_pin"] = config_.rtc.rstPin;
+  doc["rtc"]["clk_pin"] = config_.rtc.clkPin;
+  doc["rtc"]["dat_pin"] = config_.rtc.datPin;
+  doc["rtc"]["use_temp_comp"] = config_.rtc.useTemperatureComp;
+  doc["rtc"]["use_trickle_charge"] = config_.rtc.useTrickleCharge;
+  doc["rtc"]["enable_alarm"] = config_.rtc.enableAlarm;
+  doc["rtc"]["alarm_pin"] = config_.rtc.alarmPin;
+  
+  // ADC SPI
+  doc["adc_spi"]["enabled"] = config_.adcSpi.enabled;
+  doc["adc_spi"]["type"] = static_cast<uint8_t>(config_.adcSpi.type);
+  doc["adc_spi"]["cs_pin"] = config_.adcSpi.csPin;
+  doc["adc_spi"]["spi_clock"] = config_.adcSpi.spiClock;
+  JsonArray adc_ch = doc["adc_spi"].createNestedArray("channels");
+  for (int i = 0; i < 8; ++i) {
+    adc_ch.add(config_.adcSpi.channels[i]);
+  }
+  doc["adc_spi"]["vref"] = config_.adcSpi.vref;
+  
   doc["pca9685_addr"] = config_.pca9685.address;
   doc["pca9685_freq"] = config_.pca9685.frequency;
   JsonArray pc = doc.createNestedArray("pca9685_channels");
@@ -286,6 +342,7 @@ bool ConfigManager::serialize(String& out) const {
     JsonObject o = sr.createNestedObject();
     o["type"] = s.type;
     o["latch_pin"] = s.latchPin;
+    o["cascade_count"] = s.cascadeCount;
     JsonArray pm = o.createNestedArray("pins");
     for (int i = 0; i < 8; ++i) {
       pm.add(s.pinModes[i]);
@@ -480,6 +537,19 @@ bool ConfigManager::parseInto(const String& in, Config& c) {
   for (int i = 0; i < 16 && i < static_cast<int>(mp.size()); ++i) {
     c.mcp23s17.pinModes[i] = mp[i] | 0;
   }
+  
+  // MCP23S17 extended
+  c.mcp23s17.intAPin = doc["mcp23s17_inta_pin"] | 0;
+  c.mcp23s17.intBPin = doc["mcp23s17_intb_pin"] | 0;
+  c.mcp23s17.intMirror = doc["mcp23s17_int_mirror"] | true;
+  c.mcp23s17.intOpenDrain = doc["mcp23s17_int_open_drain"] | false;
+  c.mcp23s17.intActiveLow = doc["mcp23s17_int_active_low"] | true;
+  JsonArray mcspi = doc["mcp23s17_spi_addresses"].as<JsonArray>();
+  for (int i = 0; i < 8 && i < static_cast<int>(mcspi.size()); ++i) {
+    c.mcp23s17.spiAddresses[i] = mcspi[i] | 0;
+  }
+  c.mcp23s17.chipCount = doc["mcp23s17_chip_count"] | 1;
+  
   c.pca9685.address = doc["pca9685_addr"] | 0;
   c.pca9685.frequency = doc["pca9685_freq"] | 50;
   JsonArray pc = doc["pca9685_channels"].as<JsonArray>();
@@ -504,12 +574,40 @@ bool ConfigManager::parseInto(const String& in, Config& c) {
   for (int i = 0; i < 4 && i < static_cast<int>(ad.size()); ++i) {
     c.ads1115.channels[i] = ad[i] | 0;
   }
+  
+  // RTC
+  c.rtc.enabled = doc["rtc"]["enabled"] | false;
+  c.rtc.type = static_cast<base::RtcType>(doc["rtc"]["type"] | 0);
+  c.rtc.csPin = doc["rtc"]["cs_pin"] | 0;
+  c.rtc.spiMode = doc["rtc"]["spi_mode"] | 0;
+  c.rtc.spiClock = doc["rtc"]["spi_clock"] | 1000000;
+  c.rtc.i2cAddress = doc["rtc"]["i2c_address"] | 0x68;
+  c.rtc.rstPin = doc["rtc"]["rst_pin"] | 0;
+  c.rtc.clkPin = doc["rtc"]["clk_pin"] | 0;
+  c.rtc.datPin = doc["rtc"]["dat_pin"] | 0;
+  c.rtc.useTemperatureComp = doc["rtc"]["use_temp_comp"] | false;
+  c.rtc.useTrickleCharge = doc["rtc"]["use_trickle_charge"] | false;
+  c.rtc.enableAlarm = doc["rtc"]["enable_alarm"] | false;
+  c.rtc.alarmPin = doc["rtc"]["alarm_pin"] | 0;
+  
+  // ADC SPI
+  c.adcSpi.enabled = doc["adc_spi"]["enabled"] | false;
+  c.adcSpi.type = static_cast<base::AdcSpiType>(doc["adc_spi"]["type"] | 0);
+  c.adcSpi.csPin = doc["adc_spi"]["cs_pin"] | 0;
+  c.adcSpi.spiClock = doc["adc_spi"]["spi_clock"] | 1000000;
+  JsonArray adc_ch = doc["adc_spi"]["channels"].as<JsonArray>();
+  for (int i = 0; i < 8 && i < static_cast<int>(adc_ch.size()); ++i) {
+    c.adcSpi.channels[i] = adc_ch[i] | 0;
+  }
+  c.adcSpi.vref = doc["adc_spi"]["vref"] | 3.3f;
+  
   c.shiftRegisters.clear();
   JsonArray sr = doc["shift_registers"].as<JsonArray>();
   for (JsonObject o : sr) {
     ShiftRegisterConfig s;
     s.type = o["type"] | "74HC595";
     s.latchPin = o["latch_pin"] | 0;
+    s.cascadeCount = o["cascade_count"] | 1;
     JsonArray pm = o["pins"].as<JsonArray>();
     for (int i = 0; i < 8 && i < static_cast<int>(pm.size()); ++i) {
       s.pinModes[i] = pm[i] | 0;

@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this format.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.0] - 2026-12-14
+### Added
+- **RTC Support** — Native drivers for 5 RTC chips via SPI/I²C: DS3231 (I²C), DS3234 (SPI), PCF2129/PCF2127 (SPI), DS1305/DS1306 (SPI), DS1302 (3-wire SPI). Features: time get/set, temperature reading, alarm support, trickle charger (DS1305/DS1306).
+- **ADC SPI Support** — MCP3008 (10-bit, 8-ch) and MCP3208 (12-bit, 8-ch) native SPI drivers with channel selection and voltage reading.
+- **74HC165 Cascade** — Daisy-chain support for multiple 74HC165 shift registers (unlimited chips, DOUT→DIN chain). New methods: `readWord()`, `readDword()`, `readCascade()`.
+- **MCP23S17 Enhancements** — INTA/INTB interrupt support (mirror/open-drain/active-low configurable), multi-chip support (up to 8 chips per CS via SPI address 0x00-0x07).
+- **Feature Flags** — 10 new `BASE_USE_*` flags in `board_config.h` for granular compilation.
+- **Config Structs** — `RtcConfig`, `AdcSpiConfig` in `ConfigManager` with full JSON serialization/deserialization.
+- **Documentation** — Updated `HARDWARE_PROFILE.md` (chip comparison tables), `config_master.h.template` (pins, validations, I²C addresses, flags), `GUIA.md` (usage examples for all new chips).
+
+### Changed
+- `ShiftRegisterManager` — Extended for cascade reading (backwards compatible).
+- `Mcp23s17Manager` — Extended for interrupts and multi-chip (backwards compatible).
+- `SemaCore` — Integrated `RtcManager` and `AdcSpiManager` with conditional compilation.
+
+### Fixed
+- LTO compatibility restored in `platformio.ini` (`-flto -fuse-linker-plugin`) — linking now delegates to consuming project's `main.cpp`.
+
+### Security
+- Compile-time pin/I2C collision validation extended for new RTC/ADC pins.
+
 ## [v0.13.0] - 2026-12-13
 ### Added
 - `include/core/Version.hpp` — Single source of truth for firmware version (BASE_FW_VERSION, BASE_HW_VERSION, BASE_CONFIG_SCHEMA_VERSION, BASE_PROTOCOL_VERSION)

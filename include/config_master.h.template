@@ -104,6 +104,21 @@
 #define PIN_LORA_DIO1         26
 #define PIN_LORA_BUSY         27
 
+// RTC
+#define PIN_RTC_CS           0    // CS para RTC SPI (DS3234/PCF2129/DS1305)
+#define PIN_RTC_SPI_MODE     0    // Modo SPI (0 o 1)
+#define PIN_RTC_INT          0    // Pin INT/SQW del RTC (alarma)
+#define PIN_RTC_DS1302_RST   0    // DS1302 RST (CE)
+#define PIN_RTC_DS1302_CLK   0    // DS1302 CLK
+#define PIN_RTC_DS1302_DAT   0    // DS1302 DAT (I/O)
+
+// ADC SPI
+#define PIN_ADC_SPI_CS       0    // CS para MCP3008/MCP3208
+
+// MCP23S17 Interrupciones
+#define PIN_MCP23S17_INTA    0    // INTA interrupciones puerto A
+#define PIN_MCP23S17_INTB    0    // INTB interrupciones puerto B
+
 // Zigbee / Thread / Matter (UART)
 #define PIN_ZIGBEE_RX         18
 #define PIN_ZIGBEE_TX         19
@@ -188,6 +203,27 @@ _VALIDATE_PIN_UNIQUE(PIN_LORA_DIO1, PIN_LORA_BUSY, "PIN_LORA_DIO1", "PIN_LORA_BU
 // Validar Zigbee
 _VALIDATE_PIN_UNIQUE(PIN_ZIGBEE_RX, PIN_ZIGBEE_TX, "PIN_ZIGBEE_RX", "PIN_ZIGBEE_TX")
 
+// Validar RTC SPI
+_VALIDATE_PIN_UNIQUE(PIN_RTC_CS, PIN_CS_W5500, "PIN_RTC_CS", "PIN_CS_W5500")
+_VALIDATE_PIN_UNIQUE(PIN_RTC_CS, PIN_CS_SD, "PIN_RTC_CS", "PIN_CS_SD")
+_VALIDATE_PIN_UNIQUE(PIN_RTC_CS, PIN_CS_LORA, "PIN_RTC_CS", "PIN_CS_LORA")
+_VALIDATE_PIN_UNIQUE(PIN_RTC_CS, PIN_CS_MCP23017, "PIN_RTC_CS", "PIN_CS_MCP23017")
+_VALIDATE_PIN_UNIQUE(PIN_RTC_CS, PIN_ADC_SPI_CS, "PIN_RTC_CS", "PIN_ADC_SPI_CS")
+
+// Validar ADC SPI
+_VALIDATE_PIN_UNIQUE(PIN_ADC_SPI_CS, PIN_CS_W5500, "PIN_ADC_SPI_CS", "PIN_CS_W5500")
+_VALIDATE_PIN_UNIQUE(PIN_ADC_SPI_CS, PIN_CS_SD, "PIN_ADC_SPI_CS", "PIN_CS_SD")
+_VALIDATE_PIN_UNIQUE(PIN_ADC_SPI_CS, PIN_CS_LORA, "PIN_ADC_SPI_CS", "PIN_CS_LORA")
+_VALIDATE_PIN_UNIQUE(PIN_ADC_SPI_CS, PIN_CS_MCP23017, "PIN_ADC_SPI_CS", "PIN_CS_MCP23017")
+
+// Validar RTC DS1302 (3-wire)
+_VALIDATE_PIN_UNIQUE(PIN_RTC_DS1302_RST, PIN_RTC_DS1302_CLK, "PIN_RTC_DS1302_RST", "PIN_RTC_DS1302_CLK")
+_VALIDATE_PIN_UNIQUE(PIN_RTC_DS1302_RST, PIN_RTC_DS1302_DAT, "PIN_RTC_DS1302_RST", "PIN_RTC_DS1302_DAT")
+_VALIDATE_PIN_UNIQUE(PIN_RTC_DS1302_CLK, PIN_RTC_DS1302_DAT, "PIN_RTC_DS1302_CLK", "PIN_RTC_DS1302_DAT")
+
+// Validar MCP23S17 Interrupciones
+_VALIDATE_PIN_UNIQUE(PIN_MCP23S17_INTA, PIN_MCP23S17_INTB, "PIN_MCP23S17_INTA", "PIN_MCP23S17_INTB")
+
 // =============================================================================
 // EXPANSORES I2C — Direcciones ÚNICAS (0x08-0x77)
 // =============================================================================
@@ -215,12 +251,22 @@ _VALIDATE_PIN_UNIQUE(PIN_ZIGBEE_RX, PIN_ZIGBEE_TX, "PIN_ZIGBEE_RX", "PIN_ZIGBEE_
 #define I2C_ADDR_VEML6075     0x10
 #define I2C_ADDR_AS3935       0x03
 
+// RTC I²C
+#define I2C_ADDR_DS3231       0x68  // Default
+
 // =============================================================================
 // VALIDACIONES EN TIEMPO DE COMPILACIÓN — DIRECCIONES I²C
 // =============================================================================
 #define _VALIDATE_I2C_UNIQUE(a, b, name_a, name_b) \
   static_assert((a) == 0 || (b) == 0 || (a) != (b), \
     "CONFLICTO I2C: " name_a " (0x" #a ") == " name_b " (0x" #b ")")
+
+// RTC DS3231 vs otros I²C
+_VALIDATE_I2C_UNIQUE(I2C_ADDR_DS3231, I2C_ADDR_MCP23017, "I2C_ADDR_DS3231", "I2C_ADDR_MCP23017")
+_VALIDATE_I2C_UNIQUE(I2C_ADDR_DS3231, I2C_ADDR_ADS1115, "I2C_ADDR_DS3231", "I2C_ADDR_ADS1115")
+_VALIDATE_I2C_UNIQUE(I2C_ADDR_DS3231, I2C_ADDR_PCF8574, "I2C_ADDR_DS3231", "I2C_ADDR_PCF8574")
+_VALIDATE_I2C_UNIQUE(I2C_ADDR_DS3231, I2C_ADDR_PCA9685, "I2C_ADDR_DS3231", "I2C_ADDR_PCA9685")
+_VALIDATE_I2C_UNIQUE(I2C_ADDR_DS3231, I2C_ADDR_TCA9548A, "I2C_ADDR_DS3231", "I2C_ADDR_TCA9548A")
 
 // Expansores entre sí
 _VALIDATE_I2C_UNIQUE(I2C_ADDR_MCP23017, I2C_ADDR_ADS1115, "I2C_ADDR_MCP23017", "I2C_ADDR_ADS1115")
@@ -292,6 +338,21 @@ _VALIDATE_I2C_UNIQUE(I2C_ADDR_BME280, I2C_ADDR_SHT40, "I2C_ADDR_BME280", "I2C_AD
 #ifndef USE_MAX14830   #define USE_MAX14830   0 #endif
 #ifndef USE_SHIFT_REG  #define USE_SHIFT_REG  0 #endif
 
+// RTC
+#ifndef USE_RTC_DS3231   #define USE_RTC_DS3231   0 #endif
+#ifndef USE_RTC_DS3234   #define USE_RTC_DS3234   0 #endif
+#ifndef USE_RTC_PCF2129  #define USE_RTC_PCF2129  0 #endif
+#ifndef USE_RTC_DS1305   #define USE_RTC_DS1305   0 #endif
+#ifndef USE_RTC_DS1302   #define USE_RTC_DS1302   0 #endif
+
+// ADC SPI
+#ifndef USE_MCP3008      #define USE_MCP3008      0 #endif
+#ifndef USE_MCP3208      #define USE_MCP3208      0 #endif
+
+// Extensiones a existentes
+#ifndef USE_74HC165_CASCADE #define USE_74HC165_CASCADE 0 #endif
+#ifndef USE_MCP23S17_IRQ #define USE_MCP23S17_IRQ 0 #endif
+
 // Web / API
 #ifndef USE_WEB        #define USE_WEB        1 #endif
 #ifndef USE_OTA_SIGNED #define USE_OTA_SIGNED 1 #endif
@@ -320,11 +381,22 @@ _VALIDATE_I2C_UNIQUE(I2C_ADDR_BME280, I2C_ADDR_SHT40, "I2C_ADDR_BME280", "I2C_AD
 // OneWire
 #ifndef USE_SENSOR_DS18B20  #define USE_SENSOR_DS18B20  1 #endif
 
+// RTC
+#ifndef USE_SENSOR_DS3231   #define USE_SENSOR_DS3231   1 #endif
+#ifndef USE_SENSOR_DS3234   #define USE_SENSOR_DS3234   1 #endif
+#ifndef USE_SENSOR_PCF2129  #define USE_SENSOR_PCF2129  1 #endif
+#ifndef USE_SENSOR_DS1305   #define USE_SENSOR_DS1305   1 #endif
+#ifndef USE_SENSOR_DS1302   #define USE_SENSOR_DS1302   1 #endif
+
 // ADC
 #ifndef USE_SENSOR_ADC      #define USE_SENSOR_ADC      1 #endif
 #ifndef USE_SENSOR_SOLAR    #define USE_SENSOR_SOLAR    1 #endif
 #ifndef USE_SENSOR_S12SD    #define USE_SENSOR_S12SD    1 #endif
 #ifndef USE_SENSOR_CO       #define USE_SENSOR_CO       1 #endif
+
+// ADC SPI
+#ifndef USE_SENSOR_MCP3008  #define USE_SENSOR_MCP3008  1 #endif
+#ifndef USE_SENSOR_MCP3208  #define USE_SENSOR_MCP3208  1 #endif
 
 // PCNT
 #ifndef USE_SENSOR_PCNT     #define USE_SENSOR_PCNT     1 #endif

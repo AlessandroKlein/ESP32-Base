@@ -16,6 +16,11 @@ public:
   void apply(const std::vector<ShiftRegisterConfig>& cfg);
   void writeByte(uint8_t value);   // escribe en todos los 74HC595
   uint8_t readByte();              // lee del primer 74HC165
+  
+  // NUEVO: Cascada de 74HC165
+  uint16_t readWord();             // 16 bits (2 chips 74HC165 en cascada)
+  uint32_t readDword();            // 32 bits (4 chips)
+  std::vector<uint8_t> readCascade();  // Vector con bytes de cada chip
 
   bool configured() const { return !cfg_.empty(); }
   bool hasOutput() const;

@@ -394,6 +394,47 @@ build_flags =
     -D BASE_USE_DEEP_SLEEP=1
 ```
 
+### 8.5 RTC (Tiempo Real)
+
+```ini
+# DS3231 I²C (recomendado por simplicidad)
+build_flags = -D BASE_USE_RTC_DS3231=1
+
+# DS3234 SPI (si bus SPI libre)
+build_flags = -D BASE_USE_RTC_DS3234=1 -D PIN_RTC_CS=10
+
+# PCF2129 SPI (ultra-bajo consumo)
+build_flags = -D BASE_USE_RTC_PCF2129=1 -D PIN_RTC_CS=10
+
+# DS1305 SPI (con trickle charger)
+build_flags = -D BASE_USE_RTC_DS1305=1 -D PIN_RTC_CS=10
+
+# DS1302 SPI (3-wire, legado)
+build_flags = -D BASE_USE_RTC_DS1302=1 \
+              -D PIN_RTC_DS1302_RST=4 -D PIN_RTC_DS1302_CLK=5 -D PIN_RTC_DS1302_DAT=6
+```
+
+### 8.6 ADC SPI (MCP3008/MCP3208)
+
+```ini
+# MCP3008 10-bit 8 canales
+build_flags = -D BASE_USE_MCP3008=1 -D PIN_ADC_SPI_CS=10
+
+# MCP3208 12-bit 8 canales (mayor resolución)
+build_flags = -D BASE_USE_MCP3208=1 -D PIN_ADC_SPI_CS=10
+```
+
+### 8.7 Expansores con Interrupciones
+
+```ini
+# MCP23S17 con interrupciones INTA/INTB
+build_flags = -D BASE_USE_MCP23S17=1 -D BASE_USE_MCP23S17_IRQ=1 \
+              -D PIN_MCP23S17_INTA=4 -D PIN_MCP23S17_INTB=5
+
+# 74HC165 en cascada (ej: 3 chips = 24 entradas)
+build_flags = -D BASE_USE_SHIFT=1 -D BASE_USE_74HC165_CASCADE=1
+```
+
 ---
 
 ## 9. OTA (Actualización de Firmware)
