@@ -1,6 +1,6 @@
 # DUDAS Y DECISIONES — Architecture Decision Records (ADR)
 
-> **Versión:** 1.0 | **Fecha:** 2026-12-13 | **Estado:** Inicial (v0.13.0)
+> **Versión:** 1.1 | **Fecha:** 2026-12-15 | **Estado:** Vigente (v0.14.1)
 > **Formato:** ADR (Architecture Decision Record) — Título, Contexto, Decisión, Consecuencias
 
 ---
@@ -32,8 +32,9 @@
 | D-0021 | Domain hooks (coreHooks) para extensibilidad | ✅ Decidida | 2026-12-12 | 1 |
 | D-0022 | Dark OLED-first design system | ✅ Decidida | 2026-12-12 | 1 |
 | D-0023 | PROGMEM only para assets web | ✅ Decidida | 2026-12-12 | 1 |
-| D-0024 | mkdocs-material para documentación | ✅ Decidida | 2026-12-13 | 1 |
-| D-0025 | PlatformIO environments para 10+ boards | ✅ Decidida | 2026-12-13 | 1 |
+| D-0024 | Documentación pública centralizada en Docs | ✅ Decidida | 2026-12-13 | 1 |
+| D-0025 | PlatformIO environments pertenecen al consumidor | ✅ Decidida | 2026-12-13 | 1 |
+| D-0026 | Headers de identidad pertenecen al consumidor | ✅ Decidida | 2026-12-15 | 1 |
 
 ---
 
@@ -398,7 +399,7 @@
 **Fase:** 1 (Infra Base)
 
 **Contexto:**
-- REGLAS-MAESTRO Sección 1.3 / DESIGN_SYSTEM_BASE.md
+- REGLAS-MAESTRO Sección 1.3 / DESIGN_SYSTEM.md
 - Hardware típico: displays OLED, bajo consumo, contraste alto
 
 **Decisión:** Paleta dark `#0b0e14` por defecto; light opcional via localStorage; teal `#06b6d4` acento
@@ -411,35 +412,47 @@
 **Fase:** 1 (Infra Base)
 
 **Contexto:**
-- REGLAS-MAESTRO Sección 7.2 / UI_GUIDELINES_BASE.md Sección 11
+- REGLAS-MAESTRO Sección 7.2 / UI_GUIDELINES.md Sección 11
 - ESP32 RAM limitada (~300KB usable), heap zero para assets estáticos
 
 **Decisión:** HTML/CSS/JS minificados + gzip en PROGMEM; `Content-Encoding: gzip` header; dashboard < 80KB gzipped
 
 ---
 
-### D-0024: mkdocs-material para documentación
+### D-0024: documentación pública centralizada en Docs
 **Estado:** ✅ Decidida
 **Fecha:** 2026-12-13
 **Fase:** 1 (Infra Base)
 
 **Contexto:**
-- Tema moderno, dark/light nativo, búsqueda, navegación tabs, i18n, extensiones markdown
+- Base necesita documentación de integración sin afirmar que contiene un sitio MkDocs propio
 
-**Decisión:** `mkdocs.yml` con theme `material`, palette slate/default, plugins search, git-revision-date, minify
+**Decisión:** este repositorio conserva guías Markdown; el sitio Material/i18n y sus assets viven en el repositorio Docs
 
 ---
 
-### D-0025: PlatformIO environments para 10+ boards
+### D-0025: PlatformIO environments pertenecen al consumidor
 **Estado:** ✅ Decidida
 **Fecha:** 2026-12-13
 **Fase:** 1 (Infra Base)
 
 **Contexto:**
-- REGLAS-MAESTRO Sección 3.1: "Compatibilidad universal multi-chip ESP32"
-- platformio.ini con envs para cada familia
+- Compatibilidad con varias familias ESP32 sin imponer una board a los consumidores
 
-**Decisión:** 10 envs base (clásico, S3, C3, C6, H2, P4) + 4 envs ejemplo (weather, industrial, lora, mesh)
+**Decisión:** Base se empaqueta como librería mediante `library.json`; cada firmware define su propio `platformio.ini`, environments, identidad y pines
+
+---
+
+### D-0026: headers de identidad pertenecen al consumidor
+**Estado:** ✅ Decidida
+**Fecha:** 2026-12-15
+**Fase:** 1 (Infra Base)
+
+**Contexto:**
+- Las copias Base de `core/Version.hpp`, `hw/HwProfile.hpp` y `config_master.h` colisionaban con los headers del firmware
+- Los selectores PHY por presencia activaban LAN8720A incluso cuando se definía solo W5500
+
+**Decisión:** desde 0.14.1 Base elimina esos tres headers, declara su versión solo en `library.json`, restaura `EthernetManager.cpp` con macros `BASE_*` y usa selectores PHY numéricos mutuamente excluyentes
 
 ---
 

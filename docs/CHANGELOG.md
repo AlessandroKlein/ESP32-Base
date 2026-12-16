@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this format.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.14.1] - 2026-12-15
+### Added
+- Restored `src/core/EthernetManager.cpp` using `BASE_*` macros for LAN8720A and W5500.
+- Added the consumer integration contract and numeric, mutually exclusive Ethernet PHY selectors.
+
+### Changed
+- Aligned `library.json` with version 0.14.1 and removed its obsolete root `export` key.
+- Documented that consumers own firmware identity, hardware profiles, PlatformIO environments, and documentation-site assets.
+- Replaced malformed multi-directive lines in `config_master.h.template` with valid preprocessor directives.
+
+### Removed
+- Removed consumer-owned `include/core/Version.hpp`, `include/hw/HwProfile.hpp`, and `include/config_master.h`.
+- Removed stale configuration and byte-identical architecture/UI documentation duplicates.
+
+### Fixed
+- Defining only `BASE_ETH_PHY_W5500=1` now selects W5500 without implicitly enabling LAN8720A.
+- Declared the consumer include path in `library.json` so Base finds project-owned headers during its own compilation.
+
 ## [v0.14.0] - 2026-12-14
 ### Added
 - **RTC Support** — Native drivers for 5 RTC chips via SPI/I²C: DS3231 (I²C), DS3234 (SPI), PCF2129/PCF2127 (SPI), DS1305/DS1306 (SPI), DS1302 (3-wire SPI). Features: time get/set, temperature reading, alarm support, trickle charger (DS1305/DS1306).

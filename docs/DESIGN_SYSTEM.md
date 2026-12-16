@@ -199,7 +199,7 @@ static const char kIndexHtml[] PROGMEM = R"html(...)html";
 
 ```bash
 # Copiar a tu proyecto
-cp ESP32-Base/docs/DESIGN_SYSTEM_BASE.md docs/DESIGN_SYSTEM.md
+cp ESP32-Base/docs/DESIGN_SYSTEM.md docs/DESIGN_SYSTEM.md
 # Adaptar colores de acento si cambia la marca
 # --acc: #06b6d4 (teal Base) → tu color de marca
 ```

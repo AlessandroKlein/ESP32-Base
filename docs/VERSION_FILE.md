@@ -1,87 +1,45 @@
-# Version — Referencia de Versión del Firmware
+# Versiones de librería y firmware
 
-> **Archivo real:** `../include/core/Version.hpp` (FUENTE DE VERDAD ÚNICA)
+## Versión de ESP32-Base
 
----
+La única fuente de la versión de la librería es `library.json`:
 
-## Propósito
-
-Define las macros de versión que usa TODO el código. `platformio.ini` inyecta `-D BASE_FW_VERSION="..."` al compilar.
-
----
-
-## Estructura
-
-```cpp
-// SemVer: MAJOR.MINOR.PATCH
-#define BASE_FW_VERSION        "0.13.0"
-
-// Hardware / Board revision
-#define BASE_HW_VERSION        "rev0"
-
-// Schema version de configuración (NVS / LittleFS)
-#define BASE_CONFIG_SCHEMA_VERSION 1
-
-// Versión de protocolo (API / MQTT / OTA / WebSocket)
-#define BASE_PROTOCOL_VERSION  1
-
-// Build metadata (inyectado por platformio.ini si se desea)
-#ifndef BASE_BUILD_TIMESTAMP
-#define BASE_BUILD_TIMESTAMP   __DATE__ " " __TIME__
-#endif
-#ifndef BASE_GIT_COMMIT
-#define BASE_GIT_COMMIT        "dev"
-#endif
+```json
+{
+  "name": "ESP32-Base",
+  "version": "0.14.1"
+}
 ```
 
----
+Base no contiene `include/core/Version.hpp`: ese archivo describe el firmware consumidor y no debe colisionar con el header del proyecto.
 
-## Políticas de Versión
+## Versión del firmware consumidor
+
+Cada consumidor proporciona `include/core/Version.hpp` y define sus valores:
+
+```cpp
+#pragma once
+
+#define BASE_FW_VERSION "1.2.3"
+#define BASE_HW_VERSION "rev0"
+#define BASE_CONFIG_SCHEMA_VERSION 1
+#define BASE_PROTOCOL_VERSION 1
+```
+
+`base/board_config.h` incluye ese archivo mediante `__has_include`. Sus fallbacks existen solo para que la librería pueda compilarse sin un perfil; un firmware real debe definir su propia identidad y versión. El fallback `BASE_FW_VERSION="0.14.1"` no convierte la versión de Base en la versión del firmware consumidor.
+
+## Política SemVer
 
 | Componente | Cuándo incrementar |
-|------------|-------------------|
-| **MAJOR** | Breaking changes en API pública / protocolo / almacenamiento |
-| **MINOR** | Nuevas funcionalidades compatibles hacia atrás |
-| **PATCH** | Bugfixes, mejoras internas, docs |
+|---|---|
+| MAJOR | Cambio incompatible de API pública o contrato de consumidor |
+| MINOR | Nueva funcionalidad compatible |
+| PATCH | Correcciones internas o de integración sin romper compatibilidad |
 
-### Versiones Internas
-
-| Macro | Qué cambia | Consecuencia |
-|-------|-----------|-------------|
-| `BASE_CONFIG_SCHEMA_VERSION` | Estructura config (campos nuevos/renombrados) | Migración NVS/LittleFS obligatoria |
-| `BASE_PROTOCOL_VERSION` | Formato mensajes API/MQTT/OTA | Rompe compatibilidad cliente-servidor |
-
----
-
-## Inyección en Build
-
-`platformio.ini` inyecta la versión:
-```ini
-build_flags =
-    -D BASE_FW_VERSION="0.13.0"
-    -D BASE_HW_VERSION="rev0"
-    ...
-```
-
----
-
-## Uso en Código
-
-```cpp
-#include "core/Version.hpp"
-
-// En HttpServer.cpp
-doc["firmware"] = BASE_FW_VERSION;
-doc["hw"] = BASE_HW_VERSION;
-
-// En OTA filename
-String filename = "sema_" + String(BASE_FW_VERSION) + "_" + BASE_BOARD_ID + ".bin";
-```
-
----
+Un cambio de `BASE_CONFIG_SCHEMA_VERSION` exige migración de configuración. Un cambio de `BASE_PROTOCOL_VERSION` cambia la compatibilidad del protocolo. Ambos valores pertenecen al firmware consumidor.
 
 ## Referencias
 
-- [Versionado](VERSIONADO.md) — Política completa SemVer, commits, releases
-- [Changelog](CHANGELOG.md) — Historial de versiones
-- [Arquitectura](ARCHITECTURE.md#14-versionado-y-release)
+- [Integración](INTEGRATION.md)
+- [Changelog](CHANGELOG.md)
+- [Versionado](VERSIONADO.md)

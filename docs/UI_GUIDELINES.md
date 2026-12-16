@@ -228,7 +228,7 @@ function applyLang(lang) {
 
 ```bash
 # Copiar base
-cp ESP32-Base/docs/UI_GUIDELINES_BASE.md docs/UI_GUIDELINES.md
+cp ESP32-Base/docs/UI_GUIDELINES.md docs/UI_GUIDELINES.md
 
 # Adaptar:
 # 1. Colores de marca (--acc, --ok, --err, --warn)

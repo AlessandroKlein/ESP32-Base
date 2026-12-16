@@ -314,50 +314,114 @@ _VALIDATE_I2C_UNIQUE(I2C_ADDR_BME280, I2C_ADDR_SHT40, "I2C_ADDR_BME280", "I2C_AD
 // Poner =0 en platformio.ini build_flags para excluir del firmware
 
 // Red
-#ifndef USE_ETHERNET   #define USE_ETHERNET   1 #endif
-#ifndef USE_WIFI       #define USE_WIFI       1 #endif
-#ifndef USE_LORA       #define USE_LORA       0 #endif
-#ifndef USE_MESH_ESPNOW#define USE_MESH_ESPNOW 0 #endif
-#ifndef USE_MQTT       #define USE_MQTT       1 #endif
+#ifndef USE_ETHERNET
+#define USE_ETHERNET 1
+#endif
+#ifndef USE_WIFI
+#define USE_WIFI 1
+#endif
+#ifndef USE_LORA
+#define USE_LORA 0
+#endif
+#ifndef USE_MESH_ESPNOW
+#define USE_MESH_ESPNOW 0
+#endif
+#ifndef USE_MQTT
+#define USE_MQTT 1
+#endif
 
 // Buses industriales
-#ifndef USE_MODBUS_RTU #define USE_MODBUS_RTU 1 #endif
-#ifndef USE_MODBUS_TCP #define USE_MODBUS_TCP 0 #endif
-#ifndef USE_CAN        #define USE_CAN        1 #endif
-#ifndef USE_BACNET     #define USE_BACNET     0 #endif
-#ifndef USE_ZIGBEE     #define USE_ZIGBEE     0 #endif
+#ifndef USE_MODBUS_RTU
+#define USE_MODBUS_RTU 1
+#endif
+#ifndef USE_MODBUS_TCP
+#define USE_MODBUS_TCP 0
+#endif
+#ifndef USE_CAN
+#define USE_CAN 1
+#endif
+#ifndef USE_BACNET
+#define USE_BACNET 0
+#endif
+#ifndef USE_ZIGBEE
+#define USE_ZIGBEE 0
+#endif
 
 // E/S expandidas
-#ifndef USE_MCP23017   #define USE_MCP23017   1 #endif
-#ifndef USE_PCA9685    #define USE_PCA9685    0 #endif
-#ifndef USE_PCF8574    #define USE_PCF8574    1 #endif
-#ifndef USE_ADS1115    #define USE_ADS1115    1 #endif
-#ifndef USE_TCA9548A   #define USE_TCA9548A   0 #endif
-#ifndef USE_SC16IS752  #define USE_SC16IS752  0 #endif
-#ifndef USE_SC18IS602B #define USE_SC18IS602B 0 #endif
-#ifndef USE_MAX14830   #define USE_MAX14830   0 #endif
-#ifndef USE_SHIFT_REG  #define USE_SHIFT_REG  0 #endif
+#ifndef USE_MCP23017
+#define USE_MCP23017 1
+#endif
+#ifndef USE_PCA9685
+#define USE_PCA9685 0
+#endif
+#ifndef USE_PCF8574
+#define USE_PCF8574 1
+#endif
+#ifndef USE_ADS1115
+#define USE_ADS1115 1
+#endif
+#ifndef USE_TCA9548A
+#define USE_TCA9548A 0
+#endif
+#ifndef USE_SC16IS752
+#define USE_SC16IS752 0
+#endif
+#ifndef USE_SC18IS602B
+#define USE_SC18IS602B 0
+#endif
+#ifndef USE_MAX14830
+#define USE_MAX14830 0
+#endif
+#ifndef USE_SHIFT_REG
+#define USE_SHIFT_REG 0
+#endif
 
 // RTC
-#ifndef USE_RTC_DS3231   #define USE_RTC_DS3231   0 #endif
-#ifndef USE_RTC_DS3234   #define USE_RTC_DS3234   0 #endif
-#ifndef USE_RTC_PCF2129  #define USE_RTC_PCF2129  0 #endif
-#ifndef USE_RTC_DS1305   #define USE_RTC_DS1305   0 #endif
-#ifndef USE_RTC_DS1302   #define USE_RTC_DS1302   0 #endif
+#ifndef USE_RTC_DS3231
+#define USE_RTC_DS3231 0
+#endif
+#ifndef USE_RTC_DS3234
+#define USE_RTC_DS3234 0
+#endif
+#ifndef USE_RTC_PCF2129
+#define USE_RTC_PCF2129 0
+#endif
+#ifndef USE_RTC_DS1305
+#define USE_RTC_DS1305 0
+#endif
+#ifndef USE_RTC_DS1302
+#define USE_RTC_DS1302 0
+#endif
 
 // ADC SPI
-#ifndef USE_MCP3008      #define USE_MCP3008      0 #endif
-#ifndef USE_MCP3208      #define USE_MCP3208      0 #endif
+#ifndef USE_MCP3008
+#define USE_MCP3008 0
+#endif
+#ifndef USE_MCP3208
+#define USE_MCP3208 0
+#endif
 
 // Extensiones a existentes
-#ifndef USE_74HC165_CASCADE #define USE_74HC165_CASCADE 0 #endif
-#ifndef USE_MCP23S17_IRQ #define USE_MCP23S17_IRQ 0 #endif
+#ifndef USE_74HC165_CASCADE
+#define USE_74HC165_CASCADE 0
+#endif
+#ifndef USE_MCP23S17_IRQ
+#define USE_MCP23S17_IRQ 0
+#endif
 
 // Web / API
-#ifndef USE_WEB        #define USE_WEB        1 #endif
-#ifndef USE_OTA_SIGNED #define USE_OTA_SIGNED 1 #endif
-#ifndef USE_RBAC       #define USE_RBAC       1 #endif
-#ifndef USE_DEEP_SLEEP #define USE_DEEP_SLEEP 0 #endif
+#ifndef USE_WEB
+#define USE_WEB 1
+#endif
+#ifndef USE_OTA_SIGNED
+#define USE_OTA_SIGNED 1
+#endif
+#ifndef USE_RBAC
+#define USE_RBAC 1
+#endif
+#ifndef USE_DEEP_SLEEP
+#define USE_DEEP_SLEEP 0
+#endif
 
 // =============================================================================
 // FEATURE FLAGS — SENSORES (activar modelos específicos)
@@ -365,71 +429,137 @@ _VALIDATE_I2C_UNIQUE(I2C_ADDR_BME280, I2C_ADDR_SHT40, "I2C_ADDR_BME280", "I2C_AD
 // Poner =0 en platformio.ini build_flags para excluir del firmware
 
 // I2C
-#ifndef USE_SENSOR_BME280   #define USE_SENSOR_BME280   1 #endif
-#ifndef USE_SENSOR_BMP280   #define USE_SENSOR_BMP280   1 #endif
-#ifndef USE_SENSOR_SHT40    #define USE_SENSOR_SHT40    1 #endif
-#ifndef USE_SENSOR_SHT31    #define USE_SENSOR_SHT31    1 #endif
-#ifndef USE_SENSOR_AHT20    #define USE_SENSOR_AHT20    1 #endif
-#ifndef USE_SENSOR_BH1750   #define USE_SENSOR_BH1750   1 #endif
-#ifndef USE_SENSOR_SCD30    #define USE_SENSOR_SCD30    1 #endif
-#ifndef USE_SENSOR_HDC1080  #define USE_SENSOR_HDC1080  1 #endif
-#ifndef USE_SENSOR_CCS811   #define USE_SENSOR_CCS811   1 #endif
-#ifndef USE_SENSOR_SGP30    #define USE_SENSOR_SGP30    1 #endif
-#ifndef USE_SENSOR_VEML6075 #define USE_SENSOR_VEML6075 1 #endif
-#ifndef USE_SENSOR_AS3935   #define USE_SENSOR_AS3935   1 #endif
+#ifndef USE_SENSOR_BME280
+#define USE_SENSOR_BME280 1
+#endif
+#ifndef USE_SENSOR_BMP280
+#define USE_SENSOR_BMP280 1
+#endif
+#ifndef USE_SENSOR_SHT40
+#define USE_SENSOR_SHT40 1
+#endif
+#ifndef USE_SENSOR_SHT31
+#define USE_SENSOR_SHT31 1
+#endif
+#ifndef USE_SENSOR_AHT20
+#define USE_SENSOR_AHT20 1
+#endif
+#ifndef USE_SENSOR_BH1750
+#define USE_SENSOR_BH1750 1
+#endif
+#ifndef USE_SENSOR_SCD30
+#define USE_SENSOR_SCD30 1
+#endif
+#ifndef USE_SENSOR_HDC1080
+#define USE_SENSOR_HDC1080 1
+#endif
+#ifndef USE_SENSOR_CCS811
+#define USE_SENSOR_CCS811 1
+#endif
+#ifndef USE_SENSOR_SGP30
+#define USE_SENSOR_SGP30 1
+#endif
+#ifndef USE_SENSOR_VEML6075
+#define USE_SENSOR_VEML6075 1
+#endif
+#ifndef USE_SENSOR_AS3935
+#define USE_SENSOR_AS3935 1
+#endif
 
 // OneWire
-#ifndef USE_SENSOR_DS18B20  #define USE_SENSOR_DS18B20  1 #endif
+#ifndef USE_SENSOR_DS18B20
+#define USE_SENSOR_DS18B20 1
+#endif
 
 // RTC
-#ifndef USE_SENSOR_DS3231   #define USE_SENSOR_DS3231   1 #endif
-#ifndef USE_SENSOR_DS3234   #define USE_SENSOR_DS3234   1 #endif
-#ifndef USE_SENSOR_PCF2129  #define USE_SENSOR_PCF2129  1 #endif
-#ifndef USE_SENSOR_DS1305   #define USE_SENSOR_DS1305   1 #endif
-#ifndef USE_SENSOR_DS1302   #define USE_SENSOR_DS1302   1 #endif
+#ifndef USE_SENSOR_DS3231
+#define USE_SENSOR_DS3231 1
+#endif
+#ifndef USE_SENSOR_DS3234
+#define USE_SENSOR_DS3234 1
+#endif
+#ifndef USE_SENSOR_PCF2129
+#define USE_SENSOR_PCF2129 1
+#endif
+#ifndef USE_SENSOR_DS1305
+#define USE_SENSOR_DS1305 1
+#endif
+#ifndef USE_SENSOR_DS1302
+#define USE_SENSOR_DS1302 1
+#endif
 
 // ADC
-#ifndef USE_SENSOR_ADC      #define USE_SENSOR_ADC      1 #endif
-#ifndef USE_SENSOR_SOLAR    #define USE_SENSOR_SOLAR    1 #endif
-#ifndef USE_SENSOR_S12SD    #define USE_SENSOR_S12SD    1 #endif
-#ifndef USE_SENSOR_CO       #define USE_SENSOR_CO       1 #endif
+#ifndef USE_SENSOR_ADC
+#define USE_SENSOR_ADC 1
+#endif
+#ifndef USE_SENSOR_SOLAR
+#define USE_SENSOR_SOLAR 1
+#endif
+#ifndef USE_SENSOR_S12SD
+#define USE_SENSOR_S12SD 1
+#endif
+#ifndef USE_SENSOR_CO
+#define USE_SENSOR_CO 1
+#endif
 
 // ADC SPI
-#ifndef USE_SENSOR_MCP3008  #define USE_SENSOR_MCP3008  1 #endif
-#ifndef USE_SENSOR_MCP3208  #define USE_SENSOR_MCP3208  1 #endif
+#ifndef USE_SENSOR_MCP3008
+#define USE_SENSOR_MCP3008 1
+#endif
+#ifndef USE_SENSOR_MCP3208
+#define USE_SENSOR_MCP3208 1
+#endif
 
 // PCNT
-#ifndef USE_SENSOR_PCNT     #define USE_SENSOR_PCNT     1 #endif
+#ifndef USE_SENSOR_PCNT
+#define USE_SENSOR_PCNT 1
+#endif
 
 // UART
-#ifndef USE_SENSOR_PMS5003  #define USE_SENSOR_PMS5003  1 #endif
+#ifndef USE_SENSOR_PMS5003
+#define USE_SENSOR_PMS5003 1
+#endif
 
 // SPI
-#ifndef USE_SENSOR_AS3935_SPI #define USE_SENSOR_AS3935_SPI 1 #endif
+#ifndef USE_SENSOR_AS3935_SPI
+#define USE_SENSOR_AS3935_SPI 1
+#endif
 
 // Expansor ADC
-#ifndef USE_SENSOR_ADS1115  #define USE_SENSOR_ADS1115  1 #endif
+#ifndef USE_SENSOR_ADS1115
+#define USE_SENSOR_ADS1115 1
+#endif
 
 // =============================================================================
 // CONFIGURACIÓN AVANZADA
 // =============================================================================
 
 // Transceiver RS485
-#ifndef MODBUS_ISOLATED     #define MODBUS_ISOLATED     1 #endif  // 1 = TD501D485H (aislado), 0 = SN65HVD75DR
+#ifndef MODBUS_ISOLATED
+#define MODBUS_ISOLATED 1  // 1 = TD501D485H (aislado), 0 = SN65HVD75DR
+#endif
 
 // PHY Ethernet
 // 1 = LAN8720A nativa (RMII), 0 = W5500 SPI
-#ifndef ETH_PHY_NATIVE      #define ETH_PHY_NATIVE      1 #endif
+#ifndef ETH_PHY_NATIVE
+#define ETH_PHY_NATIVE 1
+#endif
 
 // Origen de pines
 // 1 = fijos desde este archivo (PCB producción), 0 = configurables por web
-#ifndef PINS_FROM_FILE      #define PINS_FROM_FILE      0 #endif
+#ifndef PINS_FROM_FILE
+#define PINS_FROM_FILE 0
+#endif
 
 // Memoria
-#ifndef FLASH_SIZE_MB       #define FLASH_SIZE_MB       4 #endif
+#ifndef FLASH_SIZE_MB
+#define FLASH_SIZE_MB 4
+#endif
 
 // Particiones (ver platformio.ini)
-#ifndef PARTITION_TABLE     #define PARTITION_TABLE     "partitions_4mb.csv" #endif
+#ifndef PARTITION_TABLE
+#define PARTITION_TABLE "partitions_4mb.csv"
+#endif
 
 #if PINS_FROM_FILE == 1
   #pragma message "PINS_FROM_FILE=1: Modo PCB FIJO — configuración web de pines DESHABILITADA"

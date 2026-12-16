@@ -5,10 +5,12 @@
 // =============================================================================
 // The base does not impose hardware. If the consumer project defines its own
 // "hw/HwProfile.hpp" (board identity, pins, features) and/or "core/Version.hpp"
-// (version macros), they are included and their macros take precedence. If they
-// don't exist, these neutral defaults apply (all features disabled, version 0.0.0).
+// (version macros), they are included and their macros take precedence.
+// PlatformIO 6.2 clones the build environment for each library, but the project
+// CPPPATH is not reliably propagated. Base's library.json therefore adds
+// -I$PROJECT_DIR/include to its own build flags for consumer header discovery.
 //
-//   -D BASE_USE_*  /  BOARD_*  in build_flags work the same as before.
+//   -D BASE_USE_* / BASE_BOARD_* in build_flags override the neutral defaults.
 // =============================================================================
 
 #if defined(__has_include)
@@ -30,20 +32,28 @@
 #ifndef BASE_FLASH_MB
 #define BASE_FLASH_MB 4
 #endif
-#ifndef BASE_NATIVE_ETH
-// Fallback without project profile. Priority:
-//   1) explicit flag BASE_ETH_PHY_LAN8720A / BASE_ETH_PHY_W5500 (always wins);
-//   2) chip detection: classic ESP32 is the only one with native EMAC
-//      (LAN8720A RMII); S2/S3/C3/C6/H2/P4 use W5500 over SPI.
-#if defined(BASE_ETH_PHY_LAN8720A)
-#define BASE_NATIVE_ETH 1
-#elif defined(BASE_ETH_PHY_W5500)
-#define BASE_NATIVE_ETH 0
-#elif defined(CONFIG_IDF_TARGET_ESP32)
-#define BASE_NATIVE_ETH 1
-#else
-#define BASE_NATIVE_ETH 0
+// PHY selectors are numeric: defining only W5500=1 must not also enable LAN8720A.
+#ifndef BASE_ETH_PHY_LAN8720A
+#  ifndef BASE_ETH_PHY_W5500
+#    define BASE_ETH_PHY_LAN8720A 1
+#  else
+#    define BASE_ETH_PHY_LAN8720A 0
+#  endif
 #endif
+#ifndef BASE_ETH_PHY_W5500
+#define BASE_ETH_PHY_W5500 0
+#endif
+
+#if !defined(BASE_NATIVE_ETH) && ((BASE_ETH_PHY_LAN8720A + BASE_ETH_PHY_W5500) != 1)
+#error "Select exactly one Ethernet PHY"
+#endif
+
+#ifndef BASE_NATIVE_ETH
+#  if BASE_ETH_PHY_LAN8720A
+#    define BASE_NATIVE_ETH 1
+#  elif BASE_ETH_PHY_W5500
+#    define BASE_NATIVE_ETH 0
+#  endif
 #endif
 
 #ifndef BASE_ON
@@ -339,7 +349,7 @@
 
 // --- Version (overridden by core/Version.hpp if project defines it) ---
 #ifndef BASE_FW_VERSION
-#define BASE_FW_VERSION "0.0.0"
+#define BASE_FW_VERSION "0.14.1"
 #endif
 #ifndef BASE_HW_VERSION
 #define BASE_HW_VERSION "rev0"
